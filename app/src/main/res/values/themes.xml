@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.FlacPlayer" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/face</item>
+    </style>
+    <color name="face">#FFCBCED3</color>
+</resources>
