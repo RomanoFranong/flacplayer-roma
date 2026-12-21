@@ -79,7 +79,7 @@ These are from memory. Check them against the official API 37 behavior-changes p
 - **Extras:** clock, sleep timer, **Rebound** (brick game) and **Helm** (sailing game; the wheel is the helm),
   both original (2026-12-21)
 - **Get Music:** search, magnet link, torrent file, downloads (see "Downloads")
-- **Connect to Mac** (under Get Music): send albums from the Mac app and manage the library from it (see "Mac transfer")
+- **Connect to PC** (under Get Music): send albums from the desktop app (macOS, Windows, Linux) and manage the library from it (see "Desktop transfer")
 - **Spotify:** remote control for the official Spotify app (see "Spotify")
 
 ## Downloads (added 2026-12-19)
@@ -100,15 +100,16 @@ These are from memory. Check them against the official API 37 behavior-changes p
 - Inside the Spotify menus the wheel's ⏯ ⏮ ⏭ control Spotify; elsewhere they control local playback.
 - Check Spotify's developer terms before publishing the app.
 
-## Mac transfer (added 2026-12-19)
-- `mac/` holds *Album Drop*, a SwiftUI app built with `mac/build.sh`; `:core:transfer` is the receiver in the app.
-- The Mac app also lists the phone's music as albums and songs with their sizes, and deletes songs. Android's own
+## Desktop transfer (added 2026-12-19; Windows and Linux 2026-12-21)
+- *Album Drop* is the desktop app: `mac/` (SwiftUI, built with `mac/build.sh`), `windows/` (WPF, .NET 8) and `linux/` (Avalonia,
+  .NET 8), the last two sharing the code in `shared/`. `:core:transfer` is the receiver in the app.
+- The desktop app also lists the phone's music as albums and songs with their sizes, and deletes songs. Android's own
   confirmation appears on the phone first. Songs in hand-added (read-only) folders cannot be deleted.
 - The phone listens only while the Connect screen is in front, advertises `_flacdrop._tcp`, and shows a new 6-digit
   code each time (10 wrong codes lock it). Local IPv4 connections only. **The connection is not encrypted.**
-- Imported albums always go to the phone's `Music/` folder, in a folder named as on the Mac. FLAC and MP3.
-- Android does not allow loose images in `Music/`, so the Mac app puts `cover.jpg`/`folder.jpg` into the sent copy
-  of tracks that have no picture. Audio data and the Mac's files are unchanged.
+- Imported albums always go to the phone's `Music/` folder, in a folder named as on the computer. FLAC and MP3.
+- Android does not allow loose images in `Music/`, so the desktop app puts `cover.jpg`/`folder.jpg` into the sent copy
+  of tracks that have no picture. Audio data and the computer's files are unchanged.
 - Android 17 needs the `ACCESS_LOCAL_NETWORK` permission.
 
 ## Casting (added 2026-12-20)
@@ -178,7 +179,7 @@ Device     <headphone name>
                        (companion pairing) into one live StateFlow
 ```
 `:core:spotify` holds the Spotify sign-in and Web API client.
-`:core:transfer` receives albums from the Mac app (`mac/`).
+`:core:transfer` receives albums from the desktop app (`mac/`, `windows/`, `linux/`).
 `:core:torrent` holds the Internet Archive search and downloads, the torrent session and the download service.
 
 MVVM: screens collect `StateFlow`s and wheel events become navigation and list-position actions. A shared Media3

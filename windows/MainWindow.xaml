@@ -1,0 +1,486 @@
+<Window x:Class="AlbumDrop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:AlbumDrop"
+        Title="Album Drop" Width="652" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13">
+
+  <Window.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#007AFF"/>
+    <SolidColorBrush x:Key="Ink" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="Quiet" Color="#8E8E93"/>
+    <SolidColorBrush x:Key="Hairline" Color="#E5E5EA"/>
+    <SolidColorBrush x:Key="Chrome" Color="#F2F2F2"/>
+
+    <local:BoolToVisible x:Key="BoolVis"/>
+    <local:BoolToVisible x:Key="NotVis" Invert="True"/>
+    <local:ZeroToVisible x:Key="ZeroVis"/>
+
+    <!-- Buttons -->
+    <Style x:Key="MacButton" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="BorderBrush" Value="#D6D6DA"/>
+      <Setter Property="Padding" Value="14,4"/>
+      <Setter Property="MinWidth" Value="64"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" CornerRadius="6" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="2" ShadowDepth="0.6" Direction="270" Opacity="0.14"/>
+              </Border.Effect>
+              <Grid>
+                <Border x:Name="Over" Background="Black" Opacity="0" CornerRadius="5" Margin="-4,-1"/>
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Over" Property="Opacity" Value="0.045"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Over" Property="Opacity" Value="0.12"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.42"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource MacButton}">
+      <Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="BorderBrush" Value="#0A6FE0"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinWidth" Value="84"/>
+    </Style>
+
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource MacButton}">
+      <Setter Property="Foreground" Value="#D70015"/>
+    </Style>
+
+    <Style x:Key="Light" TargetType="Button">
+      <Setter Property="Width" Value="12"/>
+      <Setter Property="Height" Value="12"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="FontSize" Value="9"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" CornerRadius="6" Background="{TemplateBinding Background}"
+                    BorderBrush="#26000000" BorderThickness="0.5">
+              <TextBlock x:Name="G" Text="{TemplateBinding Tag}" Foreground="#99000000" Opacity="0"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Opacity" Value="1"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.75"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Segmented control -->
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Padding" Value="16,3"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="B" CornerRadius="5" Background="Transparent" Padding="{TemplateBinding Padding}" Margin="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="B" Property="Background" Value="White"/>
+                <Setter TargetName="B" Property="Effect">
+                  <Setter.Value><DropShadowEffect BlurRadius="3" ShadowDepth="0.8" Direction="270" Opacity="0.2"/></Setter.Value>
+                </Setter>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Text field / popup button -->
+    <Style x:Key="Field" TargetType="TextBox">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="TextAlignment" Value="Right"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
+      <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Grid Background="Transparent">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+              <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="#B0B0B5" IsHitTestVisible="False"
+                         TextAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="">
+                <Setter TargetName="Hint" Property="Visibility" Value="Visible"/>
+              </DataTrigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Padding" Value="10,5"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="B" CornerRadius="5" Padding="{TemplateBinding Padding}" Margin="4,1" Background="Transparent">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="B" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter Property="Foreground" Value="White"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Picker" TargetType="ComboBox">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid Background="Transparent">
+              <ToggleButton IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                            ClickMode="Press" Focusable="False">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" IsHitTestVisible="False" VerticalAlignment="Center">
+                <TextBlock x:Name="Wait" Text="Looking…" Foreground="#B0B0B5" Visibility="Collapsed"/>
+                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"
+                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                  ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
+                <Path Data="M0,0 L4,4 L8,0" Stroke="{StaticResource Quiet}" StrokeThickness="1.5" Margin="8,2,2,0"
+                      VerticalAlignment="Center" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              </StackPanel>
+              <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                     AllowsTransparency="True" Focusable="False" PopupAnimation="Fade" HorizontalOffset="0" VerticalOffset="4">
+                <Border MinWidth="{TemplateBinding ActualWidth}" Margin="12,0,12,14" Background="White" CornerRadius="8" Padding="0,4"
+                        BorderBrush="#D6D6DA" BorderThickness="0.5">
+                  <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.25"/></Border.Effect>
+                  <ScrollViewer MaxHeight="220"><ItemsPresenter/></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="HasItems" Value="False"><Setter TargetName="Wait" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Progress, check box, scroll bar -->
+    <Style TargetType="ProgressBar">
+      <Setter Property="Height" Value="6"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Grid>
+              <Border x:Name="PART_Track" CornerRadius="3" Background="#E1E1E6"/>
+              <Border x:Name="PART_Indicator" CornerRadius="3" Background="{StaticResource Accent}" HorizontalAlignment="Left"/>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="CheckBox">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Box" Width="16" Height="16" CornerRadius="4" Background="White"
+                    BorderBrush="#BDBDC2" BorderThickness="1">
+              <Grid>
+                <Path x:Name="Tick" Data="M3.2,7.8 L6,10.6 L11.4,4.2" Stroke="White" StrokeThickness="1.8"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+                <Rectangle x:Name="Dash" Width="8" Height="2" Fill="White" RadiusX="1" RadiusY="1" Visibility="Collapsed"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="{x:Null}">
+                <Setter TargetName="Box" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Dash" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.4"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Grid Background="Transparent" Margin="1,2">
+              <Track x:Name="PART_Track" IsDirectionReversed="True">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False">
+                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+                  </RepeatButton>
+                </Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton>
+                  <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False">
+                    <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
+                  </RepeatButton>
+                </Track.IncreaseRepeatButton>
+                <Track.Thumb>
+                  <Thumb>
+                    <Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="3" Background="#C2C2C7"/></ControlTemplate></Thumb.Template>
+                  </Thumb>
+                </Track.Thumb>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Library tree -->
+    <Style x:Key="Chevron" TargetType="ToggleButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToggleButton">
+            <Border Background="Transparent" Width="20" Height="20">
+              <Path x:Name="P" Data="M0,0 L4,4 L0,8" Stroke="{StaticResource Quiet}" StrokeThickness="1.6"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                <Path.RenderTransform><RotateTransform Angle="0"/></Path.RenderTransform>
+              </Path>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="P" Property="RenderTransform">
+                  <Setter.Value><RotateTransform Angle="90"/></Setter.Value>
+                </Setter>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="TreeViewItem">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TreeViewItem">
+            <StackPanel>
+              <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Margin="4,0" MinHeight="38" Padding="2,0,4,0">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition/>
+                  </Grid.ColumnDefinitions>
+                  <ToggleButton x:Name="Expander" Style="{StaticResource Chevron}" ClickMode="Press"
+                                IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"/>
+                  <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
+                </Grid>
+              </Border>
+              <ItemsPresenter x:Name="Items" Margin="22,0,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Items" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="HasItems" Value="False"><Setter TargetName="Expander" Property="Visibility" Value="Hidden"/></Trigger>
+              <Trigger SourceName="Bd" Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="#F2F2F7"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <HierarchicalDataTemplate x:Key="NodeTemplate" DataType="{x:Type local:LibNode}" ItemsSource="{Binding Children}">
+      <DockPanel LastChildFill="True">
+        <CheckBox DockPanel.Dock="Left" IsThreeState="True" VerticalAlignment="Center" Margin="2,0,10,0"
+                  IsChecked="{Binding IsChecked, Mode=TwoWay}" IsEnabled="{Binding Deletable}" ToolTip="{Binding Tooltip}"/>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Foreground="{StaticResource Quiet}" Margin="12,0,6,0"
+                   VerticalAlignment="Center"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Ink}"/>
+          <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource Quiet}" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </DockPanel>
+    </HierarchicalDataTemplate>
+  </Window.Resources>
+
+  <!-- The window -->
+  <Border Margin="18" CornerRadius="12" Background="{StaticResource Chrome}" BorderBrush="#33000000" BorderThickness="0.5">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.32"/>
+    </Border.Effect>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="46"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- Title bar with the traffic lights -->
+      <Grid Background="Transparent" MouseLeftButtonDown="DragWindow">
+        <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+          <Button Style="{StaticResource Light}" Background="#FF5F57" Tag="×" Click="Close_Click" ToolTip="Close"/>
+          <Button Style="{StaticResource Light}" Background="#FEBC2E" Tag="–" Click="Minimise_Click" ToolTip="Minimise"/>
+          <Button Style="{StaticResource Light}" Background="#D1D1D6" IsEnabled="False"/>
+        </StackPanel>
+        <TextBlock Text="Album Drop" FontWeight="SemiBold" Foreground="{StaticResource Ink}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Grid>
+
+      <StackPanel Grid.Row="1" Margin="22,2,22,22">
+
+        <!-- Connection form -->
+        <Border Background="White" CornerRadius="10" BorderBrush="{StaticResource Hairline}" BorderThickness="1">
+          <Grid Margin="16,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="38"/>
+              <RowDefinition Height="38"/>
+              <RowDefinition Height="38"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Phone" VerticalAlignment="Center" Foreground="{StaticResource Ink}"/>
+            <ComboBox Grid.Column="1" Style="{StaticResource Picker}" ItemsSource="{Binding Phones}" DisplayMemberPath="Name"
+                      SelectedItem="{Binding Chosen, Mode=TwoWay}" Margin="12,0,0,0"/>
+            <Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Hairline}"/>
+            <TextBlock Grid.Row="1" Text="Or address" VerticalAlignment="Center" Foreground="{StaticResource Ink}"/>
+            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}" Tag="only if not found" Margin="12,0,0,0"
+                     Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="For example 192.168.1.20 or 192.168.1.20:8787"/>
+            <Border Grid.Row="2" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Hairline}"/>
+            <TextBlock Grid.Row="2" Text="Code" VerticalAlignment="Center" Foreground="{StaticResource Ink}"/>
+            <TextBox Grid.Row="2" Grid.Column="1" Style="{StaticResource Field}" Tag="6 digits from the phone" Margin="12,0,0,0"
+                     MaxLength="6" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}"/>
+          </Grid>
+        </Border>
+
+        <!-- Segmented switch -->
+        <Border Background="#E3E3E8" CornerRadius="7" HorizontalAlignment="Center" Margin="0,18,0,14" Padding="1">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="SendTab" Style="{StaticResource Segment}" Content="Send" IsChecked="True" GroupName="Tabs"/>
+            <RadioButton x:Name="LibraryTab" Style="{StaticResource Segment}" Content="Library" GroupName="Tabs"/>
+          </StackPanel>
+        </Border>
+
+        <!-- Send -->
+        <StackPanel Visibility="{Binding IsChecked, ElementName=SendTab, Converter={StaticResource BoolVis}}">
+          <Grid Height="172" AllowDrop="True" Background="Transparent"
+                DragEnter="Drop_DragEnter" DragOver="Drop_DragOver" DragLeave="Drop_DragLeave" Drop="Drop_Drop">
+            <Rectangle x:Name="DropOutline" RadiusX="10" RadiusY="10" Fill="#FAFAFB" Stroke="#C7C7CC"
+                       StrokeThickness="1.5" StrokeDashArray="4 3"/>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Visibility="{Binding Total, Converter={StaticResource ZeroVis}}">
+              <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="30"
+                         Foreground="#B8B8BE" HorizontalAlignment="Center"/>
+              <TextBlock Text="Drop album folders here" Foreground="{StaticResource Quiet}" Margin="0,8,0,0"
+                         HorizontalAlignment="Center"/>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="6,6" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Albums}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type local:AlbumSummary}">
+                    <DockPanel Margin="10,0" Height="30">
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Foreground="{StaticResource Quiet}" VerticalAlignment="Center"/>
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+
+          <ProgressBar Margin="0,14,0,0" Value="{Binding Done, Mode=OneWay}" Maximum="{Binding Total, Mode=OneWay}"
+                       Visibility="{Binding IsSending, Converter={StaticResource BoolVis}}"/>
+          <TextBlock Text="{Binding Message}" Foreground="{StaticResource Quiet}" TextWrapping="Wrap" MinHeight="34"
+                     Margin="2,12,2,12"/>
+
+          <DockPanel>
+            <Grid DockPanel.Dock="Right">
+              <Button Style="{StaticResource PrimaryButton}" Content="Send" IsDefault="True" Click="Send_Click"
+                      IsEnabled="{Binding CanSend}" Visibility="{Binding IsSending, Converter={StaticResource NotVis}}"/>
+              <Button Style="{StaticResource MacButton}" Content="Stop" Click="Stop_Click"
+                      Visibility="{Binding IsSending, Converter={StaticResource BoolVis}}"/>
+            </Grid>
+            <StackPanel Orientation="Horizontal">
+              <Button Style="{StaticResource MacButton}" Content="Add folder…" Click="AddFolder_Click" IsEnabled="{Binding CanAdd}" Margin="0,0,8,0"/>
+              <Button Style="{StaticResource MacButton}" Content="Add files…" Click="AddFiles_Click" IsEnabled="{Binding CanAdd}" Margin="0,0,8,0"/>
+              <Button Style="{StaticResource MacButton}" Content="Clear" Click="Clear_Click" IsEnabled="{Binding CanClear}"/>
+            </StackPanel>
+          </DockPanel>
+        </StackPanel>
+
+        <!-- Library -->
+        <StackPanel Visibility="{Binding IsChecked, ElementName=LibraryTab, Converter={StaticResource BoolVis}}">
+          <DockPanel Margin="2,0,2,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Background="#E3E3E8" CornerRadius="7" Padding="1" Margin="0,0,10,0">
+                <StackPanel Orientation="Horizontal">
+                  <RadioButton Style="{StaticResource Segment}" Padding="12,2" Content="Largest" IsChecked="True" GroupName="Sort" Checked="SortSize_Checked"/>
+                  <RadioButton Style="{StaticResource Segment}" Padding="12,2" Content="Name" GroupName="Sort" Checked="SortName_Checked"/>
+                </StackPanel>
+              </Border>
+              <Button Style="{StaticResource MacButton}" Content="Load" Click="Load_Click" IsEnabled="{Binding CanConnect}"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+              <TextBlock Text="{Binding LibraryHeader}" Foreground="{StaticResource Ink}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+              <ProgressBar Margin="0,6,0,0" Maximum="1" Value="{Binding UsedFraction, Mode=OneWay}"/>
+            </StackPanel>
+          </DockPanel>
+
+          <Border Background="White" CornerRadius="10" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Height="300">
+            <Grid>
+              <TextBlock Text="The phone's albums show here" Foreground="{StaticResource Quiet}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Visibility="{Binding Nodes.Count, Converter={StaticResource ZeroVis}}"/>
+              <TreeView BorderThickness="0" Background="Transparent" Padding="0,6" ItemsSource="{Binding Nodes}"
+                        ItemTemplate="{StaticResource NodeTemplate}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+            </Grid>
+          </Border>
+
+          <DockPanel Margin="2,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <TextBlock Text="{Binding SelectionText}" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{StaticResource Ink}"/>
+              <Button Style="{StaticResource DangerButton}" Content="Delete…" Click="Delete_Click" IsEnabled="{Binding CanDelete}"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Message}" Foreground="{StaticResource Quiet}" TextWrapping="Wrap" VerticalAlignment="Center" MinHeight="22"/>
+          </DockPanel>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>

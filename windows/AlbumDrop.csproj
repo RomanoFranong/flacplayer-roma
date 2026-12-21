@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AlbumDrop</AssemblyName>
+    <RootNamespace>AlbumDrop</RootNamespace>
+    <Product>Album Drop</Product>
+    <Version>1.0.0</Version>
+    <ApplicationIcon Condition="Exists('AlbumDrop.ico')">AlbumDrop.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\shared\*.cs" Link="shared\%(Filename)%(Extension)" />
+    <PackageReference Include="Zeroconf" Version="3.7.16" />
+    <Using Include="System.IO" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+
+</Project>

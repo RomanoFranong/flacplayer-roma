@@ -13,8 +13,8 @@ android {
         applicationId = "dev.flacplayer.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 21
-        versionName = "0.17.0"
+        versionCode = 22
+        versionName = "1.0.0"
     }
     // Release signing comes from environment variables (CI) or Gradle properties (~/.gradle/gradle.properties):
     // RELEASE_KEYSTORE_FILE, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD.

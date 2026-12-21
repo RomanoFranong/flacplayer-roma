@@ -1,0 +1,255 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:AlbumDrop"
+        x:Class="AlbumDrop.MainWindow"
+        Title="Album Drop" Width="620" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen" Background="#F2F2F2" FontSize="13">
+
+  <Window.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#007AFF"/>
+    <SolidColorBrush x:Key="Ink" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="Quiet" Color="#8E8E93"/>
+    <SolidColorBrush x:Key="Hairline" Color="#E5E5EA"/>
+  </Window.Resources>
+
+  <Window.Styles>
+    <!-- Buttons -->
+    <Style Selector="Button.mac">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="BorderBrush" Value="#D6D6DA"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Padding" Value="14,4"/>
+      <Setter Property="MinWidth" Value="64"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.mac:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#F4F4F6"/>
+      <Setter Property="BorderBrush" Value="#D6D6DA"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    </Style>
+    <Style Selector="Button.mac:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#E6E6EA"/>
+    </Style>
+    <Style Selector="Button.mac:disabled">
+      <Setter Property="Opacity" Value="0.42"/>
+    </Style>
+    <Style Selector="Button.mac:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    </Style>
+
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="#0A6FE0"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinWidth" Value="84"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#2E8EFF"/>
+      <Setter Property="BorderBrush" Value="#0A6FE0"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#0A6FE0"/>
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style Selector="Button.danger">
+      <Setter Property="Foreground" Value="#D70015"/>
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="#D70015"/>
+    </Style>
+    <Style Selector="Button.danger:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="#D70015"/>
+    </Style>
+
+    <!-- Segmented control -->
+    <Style Selector="RadioButton.seg">
+      <Setter Property="Padding" Value="16,3"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="B" CornerRadius="5" Margin="1" Padding="{TemplateBinding Padding}" Background="Transparent">
+            <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.seg:checked /template/ Border#B">
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="BoxShadow" Value="0 1 2 0 #33000000"/>
+    </Style>
+
+    <!-- Fields without a frame, like a macOS form -->
+    <Style Selector="TextBox.field">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="TextAlignment" Value="Right"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
+    </Style>
+    <Style Selector="TextBox.field:pointerover /template/ Border#PART_BorderElement, TextBox.field:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="TextBox.field /template/ TextBlock#PART_Watermark">
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="ComboBox.field">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Right"/>
+      <Setter Property="Padding" Value="0,0,8,0"/>
+    </Style>
+    <Style Selector="ComboBox.field:pointerover /template/ Border#Background, ComboBox.field:pressed /template/ Border#Background">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+
+    <Style Selector="ProgressBar.bar">
+      <Setter Property="Height" Value="6"/>
+      <Setter Property="MinHeight" Value="6"/>
+      <Setter Property="CornerRadius" Value="3"/>
+      <Setter Property="Background" Value="#E1E1E6"/>
+      <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+    </Style>
+    <Style Selector="CheckBox.pick">
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="2,0,8,0"/>
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="22,18,22,22">
+
+    <!-- Connection form -->
+    <Border Background="White" CornerRadius="10" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Padding="16,0">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="38,38,38">
+        <TextBlock Text="Phone" VerticalAlignment="Center"/>
+        <ComboBox Grid.Column="1" Classes="field" ItemsSource="{Binding Phones}" SelectedItem="{Binding Chosen, Mode=TwoWay}"
+                  HorizontalAlignment="Stretch" PlaceholderText="Looking…" Margin="12,0,0,0">
+          <ComboBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Border Grid.Row="1" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Hairline}"/>
+        <TextBlock Grid.Row="1" Text="Or address" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Classes="field" Watermark="only if not found" Margin="12,0,0,0"
+                 Text="{Binding Address, Mode=TwoWay}" ToolTip.Tip="For example 192.168.1.20 or 192.168.1.20:8787"/>
+        <Border Grid.Row="2" Grid.ColumnSpan="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Hairline}"/>
+        <TextBlock Grid.Row="2" Text="Code" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Classes="field" Watermark="6 digits from the phone" Margin="12,0,0,0"
+                 MaxLength="6" Text="{Binding Code, Mode=TwoWay}"/>
+      </Grid>
+    </Border>
+
+    <!-- Segmented switch -->
+    <Border Background="#E3E3E8" CornerRadius="7" HorizontalAlignment="Center" Margin="0,18,0,14" Padding="1">
+      <StackPanel Orientation="Horizontal">
+        <RadioButton Name="SendTab" Classes="seg" Content="Send" IsChecked="True" GroupName="Tabs"/>
+        <RadioButton Name="LibraryTab" Classes="seg" Content="Library" GroupName="Tabs"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Send -->
+    <StackPanel IsVisible="{Binding #SendTab.IsChecked}">
+      <Grid Name="DropZone" Height="172" Background="Transparent" DragDrop.AllowDrop="True">
+        <Rectangle Name="DropOutline" RadiusX="10" RadiusY="10" Fill="#FAFAFB" Stroke="#C7C7CC"
+                   StrokeThickness="1.5" StrokeDashArray="4,3"/>
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" IsVisible="{Binding IsEmpty}">
+          <TextBlock Text="↓" FontSize="34" Foreground="#B8B8BE" HorizontalAlignment="Center"/>
+          <TextBlock Text="Drop album folders here" Foreground="{StaticResource Quiet}" HorizontalAlignment="Center"/>
+        </StackPanel>
+        <ScrollViewer Margin="6" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding Albums}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel Margin="10,0" Height="30">
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Foreground="{StaticResource Quiet}" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+
+      <ProgressBar Classes="bar" Margin="0,14,0,0" Value="{Binding Done}" Maximum="{Binding Total}"
+                   IsVisible="{Binding IsSending}"/>
+      <TextBlock Text="{Binding Message}" Foreground="{StaticResource Quiet}" TextWrapping="Wrap" MinHeight="34"
+                 Margin="2,12,2,12"/>
+
+      <DockPanel>
+        <Panel DockPanel.Dock="Right">
+          <Button Classes="mac primary" Content="Send" IsDefault="True" Click="Send_Click"
+                  IsEnabled="{Binding CanSend}" IsVisible="{Binding NotSending}"/>
+          <Button Classes="mac" Content="Stop" Click="Stop_Click" IsVisible="{Binding IsSending}"/>
+        </Panel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="mac" Content="Add folder…" Click="AddFolder_Click" IsEnabled="{Binding CanAdd}"/>
+          <Button Classes="mac" Content="Add files…" Click="AddFiles_Click" IsEnabled="{Binding CanAdd}"/>
+          <Button Classes="mac" Content="Clear" Click="Clear_Click" IsEnabled="{Binding CanClear}"/>
+        </StackPanel>
+      </DockPanel>
+    </StackPanel>
+
+    <!-- Library -->
+    <StackPanel IsVisible="{Binding #LibraryTab.IsChecked}">
+      <DockPanel Margin="2,0,2,12">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+          <Border Background="#E3E3E8" CornerRadius="7" Padding="1">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton Classes="seg" Padding="12,2" Content="Largest" IsChecked="True" GroupName="Sort" Checked="SortSize_Checked"/>
+              <RadioButton Classes="seg" Padding="12,2" Content="Name" GroupName="Sort" Checked="SortName_Checked"/>
+            </StackPanel>
+          </Border>
+          <Button Classes="mac" Content="Load" Click="Load_Click" IsEnabled="{Binding CanConnect}"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,16,0" Spacing="6">
+          <TextBlock Text="{Binding LibraryHeader}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+          <ProgressBar Classes="bar" Maximum="1" Value="{Binding UsedFraction}"/>
+        </StackPanel>
+      </DockPanel>
+
+      <Border Background="White" CornerRadius="10" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Height="300">
+        <Panel>
+          <TextBlock Text="The phone's albums show here" Foreground="{StaticResource Quiet}"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding NoLibrary}"/>
+          <TreeView Background="Transparent" Padding="0,6" ItemsSource="{Binding Nodes}">
+            <TreeView.DataTemplates>
+              <TreeDataTemplate DataType="local:LibNode" ItemsSource="{Binding Children}">
+                <DockPanel>
+                  <CheckBox DockPanel.Dock="Left" Classes="pick" IsThreeState="True" VerticalAlignment="Center"
+                            IsChecked="{Binding IsChecked, Mode=TwoWay}" IsEnabled="{Binding Deletable}"
+                            ToolTip.Tip="{Binding Tooltip}"/>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" Foreground="{StaticResource Quiet}"
+                             Margin="12,0,6,0" VerticalAlignment="Center"/>
+                  <StackPanel VerticalAlignment="Center" Margin="0,3">
+                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{StaticResource Quiet}" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </DockPanel>
+              </TreeDataTemplate>
+            </TreeView.DataTemplates>
+          </TreeView>
+        </Panel>
+      </Border>
+
+      <DockPanel Margin="2,12,0,0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
+          <TextBlock Text="{Binding SelectionText}" VerticalAlignment="Center"/>
+          <Button Classes="mac danger" Content="Delete…" Click="Delete_Click" IsEnabled="{Binding CanDelete}"/>
+        </StackPanel>
+        <TextBlock Text="{Binding Message}" Foreground="{StaticResource Quiet}" TextWrapping="Wrap"
+                   VerticalAlignment="Center" MinHeight="22"/>
+      </DockPanel>
+    </StackPanel>
+  </StackPanel>
+</Window>

@@ -14,7 +14,7 @@ A local music player for Android with a click-wheel style interface, for people 
 - Casting to a TV with Google Cast built in (the file is sent unchanged, unencrypted, over your network)
 - Cover picker for albums without art
 - Downloads from the Internet Archive (live music and netlabels), magnet links and torrent files
-- **Album Drop**, a macOS app that sends albums over Wi-Fi and manages the phone's library
+- **Album Drop**, a desktop app for macOS, Windows and Linux that sends albums over Wi-Fi and manages the phone's library (Get Music → Connect to PC)
 - Remote control for the official Spotify app (Premium and your own Client ID needed)
 
 ## Status
@@ -27,6 +27,9 @@ Download `FLAC-Player-vX.Y.Z.apk` from the [Releases page](https://github.com/Ro
 open it on your phone (Android 10 or later) and allow installs from your browser or file manager when asked.
 Each release lists a SHA-256 checksum file next to the APK. Updates install over the previous release because
 every release is signed with the same key.
+
+The same release page has **Album Drop** for macOS, Windows and Linux. Open it on your computer, then on the phone
+choose Get Music → Connect to PC.
 
 ## Build the Android app
 Needs Android Studio (or JDK 17+) and the Android SDK with platform 37. Set `ANDROID_HOME`, or open the project
@@ -44,7 +47,8 @@ The APK is in `app/build/outputs/apk/debug/`. Runs on Android 10 (API 29) and la
 
 ## Make a release
 CI (`.github/workflows/ci.yml`) runs the tests and a debug build on every push and pull request.
-Pushing a tag builds, signs and publishes the APK on the Releases page (`.github/workflows/release.yml`).
+Pushing a tag such as `v1.0.0` builds the signed APK and the macOS, Windows and Linux builds of Album Drop, and
+publishes them together on one Releases page entry (`.github/workflows/release.yml`).
 
 One-time setup: create a signing key and store it as repository secrets (Settings → Secrets and variables → Actions).
 Keep the key file and its passwords somewhere safe: losing them means users cannot update.
@@ -57,7 +61,7 @@ Secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_AL
 
 Each release: raise `versionCode` and `versionName` in `app/build.gradle.kts`, commit, then
 ```bash
-git tag v0.17.0 && git push origin v0.17.0
+git tag v1.0.0 && git push origin v1.0.0
 ```
 The tag must match `versionName`. To build a signed APK locally, export the four `RELEASE_*` variables
 (with `RELEASE_KEYSTORE_FILE` pointing at the key file) and run `./gradlew :app:assembleRelease`; without them the
@@ -72,13 +76,23 @@ mac/build.sh
 
 The app appears in `mac/build/`. **The connection to the phone is not encrypted**; use it on a network you trust.
 
+## Build Album Drop (Windows)
+Needs the .NET 8 SDK. See [windows/README.md](windows/README.md).
+
+```powershell
+dotnet build windows/AlbumDrop.csproj -c Release
+```
+
+## Build Album Drop (Linux)
+Built with Avalonia; see [linux/README.md](linux/README.md).
+
 ## Layout
 | Folder | Contents |
 |---|---|
 | `app` | Navigation and wiring |
 | `ui/wheel`, `ui/screen` | The wheel, screens and themes |
-| `core/*` | Library, playback, Signal Path, torrents, Spotify, Mac transfer |
-| `mac` | Album Drop |
+| `core/*` | Library, playback, Signal Path, torrents, Spotify, desktop transfer |
+| `mac`, `windows`, `linux`, `shared` | Album Drop for each system (`shared` holds the code Windows and Linux have in common) |
 | `trailer` | Trailer video and the scripts that make it |
 | `design` | Album Drop's icon and the script that draws it |
 | `probe`, `milestone0` | Early Bluetooth feasibility test |

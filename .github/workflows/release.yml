@@ -1,6 +1,7 @@
 name: Release
 
-# Push a tag such as v0.17.0 to build a signed APK and publish it on the Releases page.
+# Push a tag such as v1.0.0 to build the Android APK and the Album Drop desktop apps (macOS, Windows, Linux)
+# and publish them together on one Releases page entry. The tag must match versionName in app/build.gradle.kts.
 on:
   push:
     tags: ['v*']
@@ -9,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,12 +48,96 @@ jobs:
           apk=app/build/outputs/apk/release/app-release.apk
           "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$apk" | tee certs.txt
           grep -qi 'debug' certs.txt && { echo "Signed with a debug key"; exit 1; } || true
-          cp "$apk" "FLAC-Player-${GITHUB_REF_NAME}.apk"
-          sha256sum "FLAC-Player-${GITHUB_REF_NAME}.apk" > "FLAC-Player-${GITHUB_REF_NAME}.apk.sha256"
+          mkdir dist
+          cp "$apk" "dist/FLAC-Player-${GITHUB_REF_NAME}.apk"
+          cd dist && sha256sum "FLAC-Player-${GITHUB_REF_NAME}.apk" > "FLAC-Player-${GITHUB_REF_NAME}.apk.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
 
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: sh mac/build.sh
+      - name: Zip
+        run: |
+          mkdir dist
+          zip_name="dist/Album-Drop-${GITHUB_REF_NAME}-macos.zip"
+          ditto -c -k --keepParent "mac/build/Album Drop.app" "$zip_name"
+          cd dist && shasum -a 256 "$(basename "$zip_name")" > "$(basename "$zip_name").sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: dist/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        run: dotnet publish windows/AlbumDrop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o windows/publish
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          $zip = "dist/Album-Drop-$($env:GITHUB_REF_NAME)-windows.zip"
+          Compress-Archive windows/publish/AlbumDrop.exe $zip
+          $name = Split-Path $zip -Leaf
+          (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() + "  $name" | Set-Content "$zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build
+        run: dotnet publish linux/AlbumDrop.Linux.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o linux/publish
+      - name: Pack
+        run: |
+          mkdir dist
+          chmod +x linux/publish/AlbumDrop
+          name="Album-Drop-${GITHUB_REF_NAME}-linux-x64.tar.gz"
+          tar -czf "dist/$name" -C linux/publish AlbumDrop
+          cd dist && sha256sum "$name" > "$name.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  publish:
+    needs: [android, mac, windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "FLAC Player ${GITHUB_REF_NAME#v}" --generate-notes \
-            "FLAC-Player-${GITHUB_REF_NAME}.apk" "FLAC-Player-${GITHUB_REF_NAME}.apk.sha256"
+          cat > notes.md <<'EOF'
+          ## Downloads
+          - **Android:** `FLAC-Player-*.apk`. Android 10 or later; allow installs from your browser or file manager when asked.
+          - **Album Drop for macOS:** `*-macos.zip`. macOS 14 or later. Not notarized: on first launch, right-click the app and choose Open.
+          - **Album Drop for Windows:** `*-windows.zip`. Windows 10 or later with the .NET 8 Desktop Runtime. Not code-signed: if SmartScreen warns, choose More info, then Run anyway.
+          - **Album Drop for Linux:** `*-linux-x64.tar.gz`. 64-bit, needs a desktop session. Unpack and run `./AlbumDrop`.
+
+          Each file has a `.sha256` checksum next to it. On the phone, open Get Music → Connect to PC, then open Album Drop on your computer.
+          The connection between the computer and the phone is not encrypted; use a network you trust.
+          EOF
+          gh release create "$GITHUB_REF_NAME" --title "FLAC Player ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md --generate-notes dist/*

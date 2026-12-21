@@ -38,7 +38,7 @@ fun titleFor(route: Route): String = when (route) {
     Route.Equalizer -> "Equalizer"
     Route.Cast -> "Cast to TV"
     is Route.CoverPicker -> "Choose Cover"
-    Route.Receive -> "Connect to Mac"
+    Route.Receive -> "Connect to PC"
     Route.SpotifyNow -> "On Spotify"
     is Route.SpotifyList -> route.title
     Route.Clock -> "Clock"
@@ -162,7 +162,7 @@ fun menuFor(route: Route, library: Library, state: AppState): List<MenuItem> {
             run("Search Internet Archive", Command.AskSearch),
             run("Add Magnet Link", Command.AskMagnet),
             run("Open Torrent File", Command.OpenTorrentFile),
-            open("Connect to Mac", Route.Receive),
+            open("Connect to PC", Route.Receive),
             open("Downloads", Route.Downloads),
             MenuItem(
                 "Wi-Fi Only",
@@ -183,7 +183,7 @@ fun menuFor(route: Route, library: Library, state: AppState): List<MenuItem> {
                     if (skipped > 0) note("Already here", "$skipped") else null,
                     current?.let { note("Receiving", detail = it) },
                     error?.let { note("Problem", detail = it) },
-                    note("Open Album Drop on your Mac", detail = "Stay on this screen while connected"),
+                    note("Open Album Drop on your computer", detail = "Stay on this screen while connected"),
                 )
             }
         }

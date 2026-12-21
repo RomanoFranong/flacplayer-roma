@@ -47,10 +47,13 @@ struct Phone: Sendable {
         (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
         let connection = NWConnection(to: endpoint, using: parameters)
         let queue = DispatchQueue(label: "phone")
-        // Cancelling the connection ends whatever is waiting on it.
-        let timeout = DispatchWorkItem { connection.cancel() }
+        // Cancelling the connection ends whatever is waiting on it. A cancelled timer source drops its
+        // handler at once, so a finished request does not keep its connection alive until the deadline.
         let seconds: Double = line == "GET /hello" ? 10 : body == nil ? 60 : 600
-        queue.asyncAfter(deadline: .now() + seconds, execute: timeout)
+        let timeout = DispatchSource.makeTimerSource(queue: queue)
+        timeout.schedule(deadline: .now() + seconds)
+        timeout.setEventHandler { connection.cancel() }
+        timeout.resume()
         defer {
             timeout.cancel()
             connection.cancel()
@@ -83,7 +86,7 @@ struct Phone: Sendable {
     }
 
     private func ready(_ connection: NWConnection, _ queue: DispatchQueue) async throws {
-        let unreachable = SendError("Cannot reach the phone. Is Receive from Mac open, on the same Wi-Fi?")
+        let unreachable = SendError("Cannot reach the phone. Is Connect to PC open, on the same Wi-Fi?")
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
             connection.stateUpdateHandler = { state in
                 switch state {

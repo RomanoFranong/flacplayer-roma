@@ -20,7 +20,7 @@ import java.security.SecureRandom
 data class ReceiveStatus(
     val running: Boolean = false,
     val code: String = "",
-    /** "192.168.1.20:8787", for typing into the Mac if it does not find the phone by itself. */
+    /** "192.168.1.20:8787", for typing into the computer if it does not find the phone by itself. */
     val address: String = "",
     val current: String? = null,
     val saved: Int = 0,
@@ -31,7 +31,7 @@ data class ReceiveStatus(
 private const val SERVICE = "_flacdrop._tcp"
 private const val PORT = 8787
 
-/** Listens for albums from the Mac app, and says so on the network, only between [start] and [stop]. */
+/** Listens for albums from the desktop app, and says so on the network, only between [start] and [stop]. */
 class Receiver(context: Context, private val library: RemoteLibrary) {
     private val context = context.applicationContext
     private val state = MutableStateFlow(ReceiveStatus())
@@ -86,7 +86,7 @@ class Receiver(context: Context, private val library: RemoteLibrary) {
             override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
             override fun onUnregistrationFailed(info: NsdServiceInfo, error: Int) = Unit
         }
-        // If this fails the Mac can still be given the address by hand.
+        // If this fails the computer can still be given the address by hand.
         runCatching { nsd().registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }
             .onSuccess { registration = listener }
     }

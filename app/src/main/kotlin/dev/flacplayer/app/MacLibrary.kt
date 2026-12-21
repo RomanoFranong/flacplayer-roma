@@ -21,9 +21,9 @@ private const val MOST_AT_ONCE = 2000
 private const val ANSWER_MS = 120_000L
 
 /**
- * The library as the Mac app sees it. Songs can be deleted only when Android lists them: folders added
+ * The library as the desktop app sees it. Songs can be deleted only when Android lists them: folders added
  * by hand are read-only. [confirm] shows Android's own question on the phone, so nothing is removed
- * on the Mac's say alone.
+ * on the computer's say alone.
  */
 class MacLibrary(
     private val context: Context,

@@ -82,11 +82,20 @@ final class Model: ObservableObject {
     @Published var address = ""
     @Published var code = ""
     @Published var tracks: [Track] = []
-    @Published var message = "On the phone, open Get Music → Connect to Mac."
+    @Published var message = "On the phone, open Get Music → Connect to PC."
     @Published var done = 0
     @Published var sending: Task<Void, Never>?
 
-    @Published var library: RemoteLibrary?
+    @Published var library: RemoteLibrary? {
+        didSet {
+            // Grouping and sorting a big library is slow: do it once per load, not on every redraw.
+            let songs = library?.songs ?? []
+            albumsBySize = RemoteAlbum.group(songs, bySize: true)
+            albumsByName = RemoteAlbum.group(songs, bySize: false)
+        }
+    }
+    @Published private(set) var albumsBySize: [RemoteAlbum] = []
+    @Published private(set) var albumsByName: [RemoteAlbum] = []
     @Published var selected: Set<String> = []
     @Published var busy = false
 

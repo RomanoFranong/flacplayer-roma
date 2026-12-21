@@ -7,7 +7,7 @@
     <key>CFBundleIdentifier</key><string>dev.flacplayer.albumdrop</string>
     <key>CFBundleName</key><string>Album Drop</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.1</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSLocalNetworkUsageDescription</key><string>Album Drop finds your phone and manages its music over your network.</string>
     <key>NSBonjourServices</key><array><string>_flacdrop._tcp</string></array>

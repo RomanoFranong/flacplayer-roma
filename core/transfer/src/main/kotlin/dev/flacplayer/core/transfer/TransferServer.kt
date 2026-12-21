@@ -22,7 +22,7 @@ interface AlbumSink {
     fun save(path: List<String>, size: Long, body: InputStream)
 }
 
-/** Lets the Mac see and remove what is in the library. Both answer with JSON and may block. */
+/** Lets the computer see and remove what is in the library. Both answer with JSON and may block. */
 interface RemoteLibrary {
     fun listing(): String
     fun delete(ids: List<String>): String

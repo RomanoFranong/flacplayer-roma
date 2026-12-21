@@ -73,7 +73,7 @@ struct LibraryView: View {
                     .disabled(!model.canConnect)
             }
             List {
-                ForEach(RemoteAlbum.group(model.library?.songs ?? [], bySize: bySize)) { album in
+                ForEach(bySize ? model.albumsBySize : model.albumsByName) { album in
                     DisclosureGroup(isExpanded: Binding(
                         get: { open.contains(album.id) },
                         set: { if $0 { open.insert(album.id) } else { open.remove(album.id) } })

@@ -111,7 +111,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         app,
         MacLibrary(app, { repository.library.value.songs }, ::confirmDelete) { repository.rescan() },
     )
-    /** Android's question about deleting, while the Mac waits for the answer. */
+    /** Android's question about deleting, while the computer waits for the answer. */
     var pendingDelete: IntentSender? = null
         private set
     private var deleteAnswer: CompletableDeferred<Boolean>? = null
@@ -455,7 +455,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // --- Receive from Mac ---
+    // --- Connect to PC ---
 
     /** The phone only listens while the Receive screen is in front. */
     private fun receiveWhileOnItsScreen() {
