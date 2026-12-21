@@ -42,6 +42,40 @@ Last updated: 2026-12-19.
   Android caps this kind of background service at about 6 hours a day. Cover images are not saved.
 - libtorrent4j (MIT) and libtorrent (BSD) need licence notices before release.
 
+## Equalizer and casting (0.16.0)
+- Settings → Equalizer: parametric EQ on the LCD (0.17.0: graph above rows; Select picks a value, the wheel
+  turns it, MENU lets go; band points drag) (up to 12 bands; peak, shelves, passes; preamp; built-in and saved
+  presets; paste/copy in the common "Filter 1: ON PK Fc …" text form). Model in `core/signalpath/Equalizer.kt`,
+  audio stage `EqualizerSink` (works with float output). Signal Path shows it as a change. Not yet judged by ear.
+- Settings → Cast to TV: own Cast protocol client (`core/playback/cast/`, no Google SDK). The phone serves the
+  current file over plain HTTP to the TV only; the local player keeps the queue, silent, and follows the TV's
+  position. EQ and gapless do not apply on the TV; volume keys reach the TV only while the app is in front.
+- Checked against a stand-in TV on the emulator (launch, load, fetch, pause, skip, volume, stop). Not yet on a real TV.
+
+## Power (0.17.0)
+- The 250 ms progress/output loop now runs only while the app is in front.
+- Release builds are shrunk and optimised (R8; APK 59 MB → 35 MB). libtorrent4j is kept by name.
+- Visualizers draw at half rate through quiet passages; cast heartbeat every 5 s instead of 2.
+- CPU on the emulator, % of one core, before → after: Now Playing 4.3 → 3.1, background 1.6 → 1.3,
+  Pulse 9.3 → 6.8. Not measured on a phone; battery drain not measured.
+
+## Polish (2026-12-21)
+- Now Playing: the control strip under the cover has a fixed height, so the cover keeps its size in every mode.
+- Aurora: drifts at its own constant pace; brightness follows the kick (bass spikes).
+- Home: the art pane is a mosaic of real covers, four rows edge to edge, random order, drifting left to right
+  (whole-pixel tiles, one layer move per row). No Unknown Album; falls back to the old sleeve without covers.
+- Settings → About: a spinning compact disc in big pixels (theme colours; Paper palette on Paper), 11 steps a second.
+- Album Wall no longer lists Unknown Album.
+
+## Games (Extras)
+- Extras → Rebound: a brick game (original name and look). Wheel slides the paddle, centre launches/pauses, a drag
+  also moves it. Three lives, levels with new brick layouts, tougher rows later.
+- Extras → Helm: sail a ship on a sea that wraps round; the wheel is the helm (sets the rudder, which eases back),
+  centre casts off then changes the sail (slow/half/full). Gather the buoys, keep off the rocks; three hulls.
+- Input reaches a game as running totals in `AppState.game`; the games are plain Kotlin classes with tests
+  (`GamesTest`) and only ask for frames while in play and in front. Each game keeps its best five scores (`HighScores`, own preferences file); "Best" shows on the start overlay and the
+  top five on game over.
+
 ## Trailer
 - `trailer/FLACPlayer-trailer.mp4` (60 s, 1080p60). Sources in `trailer/src/`: demo albums (`covers.swift`,
   `library.py`), original music (`music.py`), emulator recordings (`record.sh`), assembly (`build.sh`,

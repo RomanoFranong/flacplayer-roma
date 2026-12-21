@@ -25,6 +25,10 @@ import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dev.flacplayer.core.playback.cast.CastBridge
+import dev.flacplayer.core.playback.cast.Casting
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import dev.flacplayer.core.library.LibraryRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,16 +50,19 @@ private const val FADE_MS = 30_000L
 class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var session: MediaLibrarySession? = null
+    private var cast: CastBridge? = null
 
     override fun onCreate() {
         super.onCreate()
+        EqualizerStore.load(this)
         // Without float output, 24-bit files are cut to 16 bits before they leave the app.
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioOutputPlaybackParams: Boolean,
-            ) = super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)?.let(::SpectrumSink)
+            ) = super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)
+                ?.let { SpectrumSink(EqualizerSink(it)) }
         }.setEnableAudioFloatOutput(true)
         val player = ExoPlayer.Builder(this, renderers)
             .setAudioAttributes(
@@ -90,6 +97,10 @@ class PlaybackService : MediaLibraryService() {
             builder.setSessionActivity(PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE))
         }
         session = builder.build()
+
+        val bridge = CastBridge(this, player)
+        cast = bridge
+        scope.launch { Casting.state.map { it.target }.distinctUntilChanged().collect(bridge::follow) }
 
         scope.launch {
             SleepTimer.deadline.collectLatest { deadline ->
@@ -147,6 +158,8 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         scope.cancel()
         TrackFormat.mutable.value = null
+        cast?.release()
+        cast = null
         session?.run {
             player.release()
             release()

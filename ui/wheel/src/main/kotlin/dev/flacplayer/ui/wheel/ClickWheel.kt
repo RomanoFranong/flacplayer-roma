@@ -69,6 +69,9 @@ interface WheelListener {
 
     /** Repeats while ⏮ or ⏭ is held. [direction] is -1 or 1. */
     fun onSeek(direction: Int)
+
+    /** The centre held down; the press that follows its release is then not sent. */
+    fun onHoldCenter() {}
 }
 
 @Composable
@@ -116,13 +119,23 @@ fun ClickWheel(
                         pressed = zone
                         try {
                             var seeking = false
+                            var held = false
                             val seekable = zone == WheelZone.Next || zone == WheelZone.Previous
                             val direction = if (zone == WheelZone.Next) 1 else -1
                             var deadline = down.uptimeMillis + LONG_PRESS_MS
                             var now = down.uptimeMillis
                             while (true) {
                                 val change: PointerInputChange
-                                if (seekable && !gesture.rotating) {
+                                if (zone == WheelZone.Center && !held && !gesture.rotating) {
+                                    val next = nextChange(down, (deadline - now).coerceAtLeast(1))
+                                    if (next == null) {
+                                        held = true
+                                        feedback.press(hapticsOn)
+                                        currentListener.onHoldCenter()
+                                        continue
+                                    }
+                                    change = next
+                                } else if (seekable && !gesture.rotating) {
                                     val next = nextChange(down, (deadline - now).coerceAtLeast(1))
                                     if (next == null) {
                                         seeking = true
@@ -139,14 +152,14 @@ fun ClickWheel(
                                 now = change.uptimeMillis
                                 change.consume()
                                 if (!change.pressed) {
-                                    if (!seeking && !gesture.rotating &&
+                                    if (!seeking && !held && !gesture.rotating &&
                                         zoneAt(change.position.x - cx, change.position.y - cy, minOf(cx, cy)) == zone
                                     ) {
                                         press(zone)
                                     }
                                     break
                                 }
-                                if (!seeking) {
+                                if (!seeking && !held) {
                                     val turn = gesture.move(change.position.x - cx, change.position.y - cy, now)
                                     if (gesture.rotating) pressed = null
                                     if (turn.detents != 0) {
@@ -208,6 +221,7 @@ fun ClickWheel(
                 CustomAccessibilityAction("Scroll up") { currentListener.onScroll(-1, 1); true },
                 CustomAccessibilityAction("Seek forward") { currentListener.onSeek(1); true },
                 CustomAccessibilityAction("Seek backward") { currentListener.onSeek(-1); true },
+                CustomAccessibilityAction("Toggle shuffle") { currentListener.onHoldCenter(); true },
             ),
         ) { press(WheelZone.Center) }
     }

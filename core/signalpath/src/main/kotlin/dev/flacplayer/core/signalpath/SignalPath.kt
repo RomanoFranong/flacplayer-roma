@@ -24,7 +24,7 @@ data class Output(
     val canPair: Boolean = false,
 )
 
-enum class Verdict { Lossless, Resampled, Reduced, Lossy, Unknown }
+enum class Verdict { Lossless, Resampled, Reduced, Lossy, Changed, Unknown }
 
 data class Step(val name: String, val detail: String, val verdict: Verdict? = null)
 
@@ -45,7 +45,7 @@ private fun ceiling(codec: Codec): String? = when (codec.name.lowercase().replac
  *
  * [source] is the file, [track] what the app hands to Android.
  */
-fun signalPath(source: Pcm?, track: Pcm?, output: Output): List<Step> {
+fun signalPath(source: Pcm?, track: Pcm?, output: Output, equalizer: Boolean = false): List<Step> {
     // With nothing playing, the output end is still worth showing.
     if (source == null) return listOfNotNull(
         Step("Source", "Nothing playing"),
@@ -56,6 +56,9 @@ fun signalPath(source: Pcm?, track: Pcm?, output: Output): List<Step> {
         if (source.bits == 0) Step("Source", "MP3 · ${kiloHertz(source.sampleRate)}", Verdict.Lossy)
         else Step("Source", "FLAC ${source.bits}-bit · ${kiloHertz(source.sampleRate)}", Verdict.Lossless),
     )
+
+    // On purpose, but it is no longer the file's samples.
+    if (equalizer) steps += Step("Equalizer", "Parametric EQ", Verdict.Changed)
 
     if (track == null) {
         steps += Step("App output", "Not playing yet", Verdict.Unknown)

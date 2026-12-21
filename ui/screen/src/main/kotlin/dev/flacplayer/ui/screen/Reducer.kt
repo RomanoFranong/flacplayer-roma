@@ -2,6 +2,7 @@ package dev.flacplayer.ui.screen
 
 import dev.flacplayer.core.library.Library
 import dev.flacplayer.core.library.Song
+import dev.flacplayer.core.signalpath.Band
 import kotlin.random.Random
 
 private const val SCRUB_STEP_MS = 5_000L
@@ -16,13 +17,34 @@ private const val ACCELERATE_ABOVE = 20
 class Reducer(private val library: () -> Library, private val random: Random = Random.Default) {
 
     fun reduce(state: AppState, event: Event, emit: (Command) -> Unit = {}): AppState = when (event) {
-        is Event.Scroll -> scroll(state, event, emit)
-        is Event.Highlight -> highlight(state, event.index)
-        is Event.Activate -> activate(highlight(state, event.index), emit)
+        is Event.Scroll ->
+            if (state.level.route.isGame) state.copy(game = state.game.copy(turn = state.game.turn + event.steps * event.multiplier))
+            else state.eq.editing
+            ?.takeIf { state.level.route == Route.Equalizer }
+            ?.let { applyEq(state, turn(state.eq, it, event.steps, event.multiplier), emit) }
+            ?: scroll(state, event, emit)
+        is Event.EqChanged -> state.copy(eq = state.eq.copy(equalizer = event.equalizer, presets = event.presets))
+            .let { if (it.level.route == Route.Equalizer) highlight(it, it.level.selected) else it }
+        is Event.EqBand ->
+            if (event.index !in state.eq.equalizer.bands.indices) state
+            else applyEq(
+                state,
+                state.eq.copy(equalizer = state.eq.equalizer.withBand(event.index, event.band), band = event.index),
+                emit,
+            )
+        is Event.Highlight -> highlight(stopEditingUnless(state, event.index), event.index)
+        is Event.Activate -> activate(highlight(stopEditingUnless(state, event.index), event.index), emit)
+        Event.ToggleShuffle -> setShuffle(state, !state.settings.shuffle, emit)
         Event.Select ->
-            if (state.level.route == Route.NowPlaying) cycleMode(state) else activate(state, emit)
+            when {
+                state.level.route.isGame -> state.copy(game = state.game.copy(presses = state.game.presses + 1))
+                state.level.route == Route.NowPlaying -> cycleMode(state)
+                else -> activate(state, emit)
+            }
         Event.Menu ->
-            if (state.stack.size == 1) state
+            // First lets go of the value being turned.
+            if (state.eq.editing != null) state.copy(eq = state.eq.copy(editing = null))
+            else if (state.stack.size == 1) state
             else state.copy(stack = state.stack.dropLast(1), nowPlayingMode = NowPlayingMode.Progress)
         is Event.Open -> open(state, event.route)
         // Inside the Spotify menus the wheel's buttons work Spotify; elsewhere, this phone's library.
@@ -67,6 +89,11 @@ class Reducer(private val library: () -> Library, private val random: Random = R
         }
         is Event.ReceiveChanged -> state.copy(receive = event.receive)
             .let { if (it.level.route == Route.Receive) clamp(it) else it }
+        is Event.CastChanged -> state.copy(cast = event.cast).let { next ->
+            // The list changes length as TVs come and go.
+            if (next.level.route != Route.Cast) next
+            else highlight(next, next.level.selected)
+        }
         is Event.CoversChanged -> state.copy(covers = event.covers).let {
             val route = it.level.route
             if (route == Route.MissingCovers || route is Route.CoverPicker) clamp(it) else it
@@ -90,17 +117,11 @@ class Reducer(private val library: () -> Library, private val random: Random = R
 
     private fun scroll(state: AppState, event: Event.Scroll, emit: (Command) -> Unit): AppState {
         if (state.level.route == Route.NowPlaying) {
-            val song = state.player.current ?: return state
+            if (state.player.current == null) return state
             return when (state.nowPlayingMode) {
                 // Volume is a device effect; the view model handles it.
                 NowPlayingMode.Progress -> state
                 NowPlayingMode.Scrub -> seek(state, event.steps * SCRUB_STEP_MS, emit)
-                NowPlayingMode.Rating -> {
-                    val rating = ((state.ratings[song.id] ?: 0) + event.steps).coerceIn(0, 5)
-                    emit(Command.Rate(song.id, rating))
-                    state.copy(ratings = state.ratings + (song.id to rating))
-                }
-                NowPlayingMode.Shuffle -> setShuffle(state, event.steps > 0, emit)
             }
         }
         val count = menuFor(state.level.route, library(), state).size
@@ -146,10 +167,32 @@ class Reducer(private val library: () -> Library, private val random: Random = R
                 }
             }
             // Stays on the list, so the others can be tried.
+            is MenuAction.Adjust -> state.copy(
+                eq = state.eq.copy(editing = action.param.takeIf { it != state.eq.editing }),
+            )
+            is MenuAction.SetEqualizer -> applyEq(state, state.eq.copy(equalizer = action.equalizer), emit)
+            MenuAction.AddBand -> {
+                // A new band starts doing nothing, in the middle.
+                val e = state.eq.equalizer
+                applyEq(
+                    state,
+                    state.eq.copy(equalizer = e.copy(bands = e.bands + Band(q = 1.4f), preset = null), band = e.bands.size),
+                    emit,
+                )
+            }
             is MenuAction.SetTheme -> state.copy(settings = state.settings.copy(theme = action.theme))
             MenuAction.None -> state
         }
     }
+
+    private fun applyEq(state: AppState, eq: EqState, emit: (Command) -> Unit): AppState {
+        if (eq.equalizer != state.eq.equalizer) emit(Command.ApplyEqualizer(eq.equalizer))
+        return state.copy(eq = eq)
+    }
+
+    private fun stopEditingUnless(state: AppState, row: Int) =
+        if (state.eq.editing == null || row == state.level.selected) state
+        else state.copy(eq = state.eq.copy(editing = null))
 
     private fun open(state: AppState, route: Route): AppState =
         if (state.level.route == route) state
@@ -157,6 +200,7 @@ class Reducer(private val library: () -> Library, private val random: Random = R
             // The theme list starts on the one in use.
             stack = state.stack + Level(route, if (route == Route.Themes) state.settings.theme.ordinal else 0),
             nowPlayingMode = NowPlayingMode.Progress,
+            eq = state.eq.copy(editing = null),
             // Only on the way in: coming back from an album keeps the order.
             wallSeed = if (route == Route.AlbumWall) random.nextInt() else state.wallSeed,
         )

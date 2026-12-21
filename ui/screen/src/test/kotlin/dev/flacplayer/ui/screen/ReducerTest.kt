@@ -78,19 +78,38 @@ class ReducerTest {
 
     @Test fun centreCyclesNowPlayingModes() {
         var state = playing()
-        for (mode in listOf(NowPlayingMode.Scrub, NowPlayingMode.Rating, NowPlayingMode.Shuffle, NowPlayingMode.Progress)) {
+        for (mode in listOf(NowPlayingMode.Scrub, NowPlayingMode.Progress)) {
             state = run(Event.Select, from = state)
             assertEquals(mode, state.nowPlayingMode)
         }
     }
 
-    @Test fun scrubRateAndShuffle() {
+    @Test fun gameScreensTakeTheWheelAndTheCentre() {
+        val game = run(Event.Open(Route.Rebound))
+        val turned = run(Event.Scroll(3, 2), Event.Select, from = game)
+        assertEquals(GameInput(turn = 6, presses = 1), turned.game)
+        assertEquals(Route.Rebound, turned.level.route)
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test fun extrasListsTheGames() {
+        val labels = menuFor(Route.Extras, library, AppState()).map { it.label }
+        assertTrue("Rebound" in labels && "Helm" in labels)
+    }
+
+    @Test fun holdingCentreTogglesShuffle() {
+        val on = run(Event.ToggleShuffle, from = playing())
+        assertEquals(true, on.settings.shuffle)
+        val off = run(Event.ToggleShuffle, from = on)
+        assertEquals(false, off.settings.shuffle)
+        assertEquals(listOf(Command.SetShuffle(true), Command.SetShuffle(false)), commands)
+    }
+
+    @Test fun scrubSeeksAndProgressDoesNot() {
         val scrubbed = run(Event.Select, Event.Scroll(3), from = playing())
         assertEquals(15_000, scrubbed.player.positionMs)
-        val rated = run(Event.Select, Event.Scroll(9), from = scrubbed)
-        assertEquals(5, rated.ratings["song0"])
-        run(Event.Select, Event.Scroll(1), from = rated)
-        assertEquals(listOf(Command.SeekBy(15_000), Command.Rate("song0", 5), Command.SetShuffle(true)), commands)
+        run(Event.Select, Event.Scroll(3), from = scrubbed)
+        assertEquals(listOf(Command.SeekBy(15_000)), commands)
     }
 
     @Test fun ratedSongsBecomeFavourites() {
@@ -174,6 +193,21 @@ class ReducerTest {
         val picked = run(Event.Scroll(1), Event.Select, from = menu)
         assertEquals(ThemeChoice.entries[menu.level.selected + 1], picked.settings.theme)
         assertEquals(Route.Themes, picked.level.route)
+    }
+
+    @Test fun wheelTurnsTheSelectedEqualizerValueAndMenuLetsGo() {
+        val open = run(Event.Open(Route.Equalizer))
+        val row = menuFor(Route.Equalizer, library, open).indexOfFirst { it.label == "Gain" }
+        val editing = run(Event.Activate(row), from = open)
+        assertEquals(EqParam.Gain, editing.eq.editing)
+        val turned = run(Event.Scroll(2), from = editing)
+        assertEquals(1f, turned.eq.equalizer.bands[0].gainDb)
+        assertEquals(row, turned.level.selected)
+        assertEquals(Command.ApplyEqualizer(turned.eq.equalizer), commands.last())
+        val let = run(Event.Menu, from = turned)
+        assertEquals(null, let.eq.editing)
+        assertEquals(Route.Equalizer, let.level.route)
+        assertEquals(row + 1, run(Event.Scroll(1), from = let).level.selected)
     }
 
     @Test fun foldersDrillDownToSongs() {

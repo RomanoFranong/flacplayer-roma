@@ -16,6 +16,7 @@ android {
 
 dependencies {
     api(project(":core:library"))
+    api(project(":core:signalpath"))
     implementation(libs.media3.exoplayer)
     api(libs.media3.session)
     implementation(libs.coroutines.android)

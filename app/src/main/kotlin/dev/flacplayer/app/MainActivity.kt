@@ -1,6 +1,9 @@
 package dev.flacplayer.app
 
 import android.Manifest
+import dev.flacplayer.core.signalpath.presetText
+import dev.flacplayer.core.playback.cast.Casting
+import dev.flacplayer.core.playback.cast.CastPhase
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -81,6 +84,14 @@ class MainActivity : ComponentActivity() {
                         UiRequest.DeleteSongs -> viewModel.pendingDelete?.let {
                             confirmDelete.launch(IntentSenderRequest.Builder(it).build())
                         }
+                        UiRequest.CastAddress -> askText("Cast to address", "192.168.1.20") {
+                            if (!viewModel.castToAddress(it)) explain("That is not an address")
+                        }
+                        UiRequest.SavePreset -> askText("Save preset", "Name") {
+                            if (!viewModel.savePreset(it)) explain("Choose another name")
+                        }
+                        UiRequest.PastePreset -> pastePreset()
+                        UiRequest.CopyPreset -> copyPreset()
                         UiRequest.BadTorrent -> explain("That is not a readable torrent file")
                         UiRequest.Magnet -> askText("Add magnet link", "magnet:?xt=…") {
                             if (!viewModel.addMagnet(it)) explain("That is not a magnet link")
@@ -156,7 +167,7 @@ class MainActivity : ComponentActivity() {
     private val requestLocalNetwork =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) viewModel.setForeground(true)
-            else explain("Connecting to a Mac needs access to the local network")
+            else explain("This needs access to the local network")
         }
 
     private val confirmDelete =
@@ -284,12 +295,34 @@ class MainActivity : ComponentActivity() {
         }
 
         val library by viewModel.library.collectAsStateWithLifecycle()
-        PlayerScaffold(state, library, backProgress, viewModel::dispatch)
+        // Back first lets go of a value being turned, so there is nothing to slide to.
+        PlayerScaffold(state, library, backProgress.takeIf { state.eq.editing == null }, viewModel::dispatch)
+    }
+
+    private fun pastePreset() {
+        val clip = getSystemService(ClipboardManager::class.java).primaryClip
+        val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        if (!viewModel.pastePreset(text)) explain("Copy a preset first: lines like \"Filter 1: ON PK Fc 100 Hz Gain 3 dB Q 1\"")
+    }
+
+    private fun copyPreset() {
+        val now = viewModel.state.value.eq.equalizer
+        getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("Equalizer preset", presetText(now.preampDb, now.bands)))
     }
 
     /** Keyboard, D-pad, headset and (optionally) volume keys mirror the wheel. */
     @SuppressLint("RestrictedApi") // False positive for overriding Activity.dispatchKeyEvent.
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // While casting, the volume keys mean the TV.
+        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (Casting.state.value.phase == CastPhase.Casting) {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    Casting.changeVolume(if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) 0.05f else -0.05f)
+                }
+                return true
+            }
+        }
         val action: Event = when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_UP -> Event.Scroll(-1)
             KeyEvent.KEYCODE_DPAD_DOWN -> Event.Scroll(1)

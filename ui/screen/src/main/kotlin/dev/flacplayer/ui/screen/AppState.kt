@@ -3,6 +3,9 @@ package dev.flacplayer.ui.screen
 import dev.flacplayer.core.library.AlbumKey
 import dev.flacplayer.core.library.MusicFolder
 import dev.flacplayer.core.library.Song
+import dev.flacplayer.core.signalpath.Band
+import dev.flacplayer.core.signalpath.EqPreset
+import dev.flacplayer.core.signalpath.Equalizer
 import dev.flacplayer.core.signalpath.Step
 
 enum class ThemeChoice(val label: String) { Silver("Silver"), Black("Black"), Slate("Slate"), Paper("Paper"), Pulse("Pulse"),
@@ -44,6 +47,8 @@ sealed interface Route {
     data object Settings : Route
     data object Extras : Route
     data object Clock : Route
+    data object Rebound : Route
+    data object Helm : Route
     data object SleepTimer : Route
     data object SignalPath : Route
     data object About : Route
@@ -54,6 +59,8 @@ sealed interface Route {
     data class DownloadItem(val id: String) : Route
     data object Spotify : Route
     data object Themes : Route
+    data object Equalizer : Route
+    data object Cast : Route
     data object MissingCovers : Route
     data class CoverPicker(val key: AlbumKey) : Route
     data object Receive : Route
@@ -68,6 +75,9 @@ sealed interface MenuAction {
     data class Open(val route: Route) : MenuAction
     data class Play(val songs: List<Song>, val index: Int) : MenuAction
     data class SetTheme(val theme: ThemeChoice) : MenuAction
+    data class Adjust(val param: EqParam) : MenuAction
+    data class SetEqualizer(val equalizer: Equalizer) : MenuAction
+    data object AddBand : MenuAction
     data object ShuffleAll : MenuAction
     data class Toggle(val key: SettingKey) : MenuAction
     data class Sleep(val minutes: Int) : MenuAction
@@ -78,6 +88,16 @@ sealed interface MenuAction {
 
 /** Work the reducer asks the app to carry out. */
 sealed interface Command {
+    /** [index] into the TVs found. */
+    data class CastTo(val index: Int) : Command
+    data object CastStop : Command
+    data class ApplyEqualizer(val equalizer: Equalizer) : Command
+    data object SavePreset : Command
+    data class DeletePreset(val name: String) : Command
+    data object PastePreset : Command
+    data object CopyPreset : Command
+    data object CastAddress : Command
+    data class CastVolume(val steps: Int) : Command
     data class Play(val songs: List<Song>, val index: Int, val shuffle: Boolean) : Command
     data object TogglePlay : Command
     data object Next : Command
@@ -132,7 +152,7 @@ const val SLEEP_END_OF_TRACK = -1
 
 data class Level(val route: Route, val selected: Int = 0)
 
-enum class NowPlayingMode { Progress, Scrub, Rating, Shuffle }
+enum class NowPlayingMode { Progress, Scrub }
 
 /** A mirror of the real player; only [Event.PlayerChanged] and scrubbing change it. */
 data class Player(
@@ -163,7 +183,7 @@ data class Signal(
     val device: OutputDevice? = null,
 )
 
-enum class OutputIcon { Speaker, Headphones, Usb }
+enum class OutputIcon { Speaker, Headphones, Usb, Tv }
 
 data class OutputDevice(val label: String, val icon: OutputIcon)
 
@@ -210,6 +230,17 @@ data class ReceiveInfo(
     val error: String? = null,
 )
 
+data class CastInfo(
+    /** Name and model of each TV found. */
+    val devices: List<Pair<String, String>> = emptyList(),
+    val searching: Boolean = false,
+    /** The TV being cast to or connected, if any. */
+    val target: String? = null,
+    val connected: Boolean = false,
+    val volumePercent: Int = 0,
+    val error: String? = null,
+)
+
 /** One picture on offer; [picture] is the image file itself. */
 class CoverOption(val title: String, val detail: String, val picture: ByteArray)
 
@@ -240,6 +271,9 @@ data class AppState(
     /** The order of the Album Wall, drawn afresh each time it is opened. */
     val wallSeed: Int = 0,
     val receive: ReceiveInfo = ReceiveInfo(),
+    val cast: CastInfo = CastInfo(),
+    val game: GameInput = GameInput(),
+    val eq: EqState = EqState(),
 ) {
     val level: Level get() = stack.last()
 }
@@ -249,6 +283,8 @@ sealed interface Event {
     /** Move the highlight without activating, e.g. after swiping the list. */
     data class Highlight(val index: Int) : Event
     data class Activate(val index: Int) : Event
+    /** The centre held down, or the shuffle icon touched. */
+    data object ToggleShuffle : Event
     data object Select : Event
     data object Menu : Event
     data object PlayPause : Event
@@ -267,5 +303,15 @@ sealed interface Event {
     data class SpotifyChanged(val spotify: SpotifyState) : Event
     data class ReceiveChanged(val receive: ReceiveInfo) : Event
     data class CoversChanged(val covers: CoverState) : Event
+    data class CastChanged(val cast: CastInfo) : Event
+    /** The stored settings, whoever changed them. */
+    data class EqChanged(val equalizer: Equalizer, val presets: List<EqPreset>) : Event
+    /** A band point dragged on the graph. */
+    data class EqBand(val index: Int, val band: Band) : Event
     data class RatingsLoaded(val ratings: Map<String, Int>) : Event
 }
+
+/** What the wheel has done on a game's screen: running totals, so a game takes the difference since it last looked. */
+data class GameInput(val turn: Int = 0, val presses: Int = 0)
+
+internal val Route.isGame get() = this == Route.Rebound || this == Route.Helm

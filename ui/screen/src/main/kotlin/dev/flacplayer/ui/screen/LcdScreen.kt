@@ -145,15 +145,27 @@ private fun ScreenContent(
         when (level.route) {
             Route.NowPlaying -> NowPlayingScreen(state, theme, onEvent)
             Route.Clock -> ClockScreen(theme)
-            Route.About -> Message(theme, "FLAC Player (working title)\nVersion 0.15.0")
+            Route.Rebound -> ReboundScreen(state.game, theme, active)
+            Route.Helm -> HelmScreen(state.game, theme, active)
+            Route.About -> PixelDisc(theme, active, "FLAC Player (working title)\nVersion 0.17.0")
             is Route.CoverPicker ->
                 if (state.covers.options.isEmpty() || state.covers.loading || state.covers.saving) {
                     MenuScreen(level, active, menuFor(level.route, library, state), theme, onEvent)
                 } else {
                     CoverPickerScreen(level, active, state.covers.options, theme, onEvent)
                 }
+            Route.Equalizer -> Column(Modifier.fillMaxSize()) {
+                EqualizerGraph(state.eq, theme, onEvent, Modifier.weight(0.42f).fillMaxWidth())
+                Box(Modifier.weight(0.58f)) {
+                    MenuScreen(level, active, menuFor(level.route, library, state), theme, onEvent)
+                }
+            }
             Route.AlbumWall ->
                 AlbumWallScreen(level, active, menuFor(level.route, library, state), library, theme, onEvent)
+            Route.Main -> {
+                val mosaic = remember(library) { mosaicArt(library) }
+                MenuScreen(level, active, menuFor(level.route, library, state), theme, onEvent, mosaic)
+            }
             else -> MenuScreen(level, active, menuFor(level.route, library, state), theme, onEvent)
         }
     }
@@ -259,8 +271,6 @@ private fun announcement(state: AppState, library: Library): String = when (stat
     Route.NowPlaying -> when (state.nowPlayingMode) {
         NowPlayingMode.Progress -> ""
         NowPlayingMode.Scrub -> "Scrub"
-        NowPlayingMode.Rating -> "Rating ${state.ratings[state.player.current?.id] ?: 0} of 5"
-        NowPlayingMode.Shuffle -> "Shuffle ${if (state.settings.shuffle) "on" else "off"}"
     }
     // The wall describes itself.
     Route.AlbumWall -> menuFor(Route.AlbumWall, library, state).getOrNull(state.level.selected)
@@ -269,7 +279,9 @@ private fun announcement(state: AppState, library: Library): String = when (stat
         val items = menuFor(state.level.route, library, state)
         items.getOrNull(state.level.selected)?.let { item ->
             // Countdowns and signal values change on their own; only settings are worth repeating.
-            val value = item.value.takeIf { item.action is MenuAction.Toggle }
+            val value = item.value.takeIf {
+                item.action is MenuAction.Toggle || item.action is MenuAction.Adjust || item.action is MenuAction.SetEqualizer
+            }
             listOfNotNull(item.label, value, "${state.level.selected + 1} of ${items.size}").joinToString(", ")
         }.orEmpty()
     }

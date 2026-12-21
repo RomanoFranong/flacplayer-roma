@@ -8,7 +8,7 @@ enum class Visual(internal val shader: String) {
     Halftone(HALFTONE_SHADER),
 }
 
-/** Curtains of light in the cover's colours, hanging in a night sky. Bass makes them sway faster. */
+/** Curtains of light in the cover's colours, hanging in a night sky. They drift at their own pace; each kick drum lights them up. */
 private const val AURORA_SHADER = SHADER_HEAD + """
 half3 curtain(float2 p, float y, float i, half3 color) {
     float x = p.x + 0.16 * sin(p.y * 2.6 + phase * 0.5 + i * 2.1)
@@ -22,7 +22,7 @@ half3 curtain(float2 p, float y, float i, half3 color) {
     float hang = 0.42 + 0.24 * i + 0.22 * (fbm(float2(x * 3.0, i * 5.0 + phase * 0.12)) - 0.5);
     float up = hang - y;
     float fall = up > 0.0 ? exp(-up * 3.8) : exp(up * 30.0);
-    return color * half(fall * band * (0.45 + 0.75 * rays) * (0.8 + 0.9 * energy));
+    return color * half(fall * band * (0.45 + 0.75 * rays) * (0.4 + 1.6 * energy));
 }
 
 half4 main(float2 at) {

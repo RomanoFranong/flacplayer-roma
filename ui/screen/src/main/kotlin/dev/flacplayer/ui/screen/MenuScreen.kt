@@ -51,6 +51,7 @@ internal fun MenuScreen(
     items: List<MenuItem>,
     theme: PlayerTheme,
     onEvent: (Event) -> Unit,
+    mosaic: List<ArtRequest> = emptyList(),
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (level.selected - 3).coerceAtLeast(0))
     KeepHighlightVisible(listState, level.selected, active, onEvent)
@@ -69,7 +70,8 @@ internal fun MenuScreen(
         }
         // Split view with art, on the top level only.
         if (level.route == Route.Main && theme.artPane) {
-            CoverArt(level.selected, theme, Modifier.weight(0.8f).fillMaxHeight())
+            if (mosaic.isEmpty()) CoverArt(level.selected, theme, Modifier.weight(0.8f).fillMaxHeight())
+            else CoverMosaic(mosaic, theme, active, Modifier.weight(0.8f).fillMaxHeight())
         }
     }
 }

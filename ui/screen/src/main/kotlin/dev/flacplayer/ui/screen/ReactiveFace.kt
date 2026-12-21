@@ -36,6 +36,8 @@ import kotlinx.coroutines.withContext
 
 /** The pace of film, which suits the grain and asks little of the phone. */
 private const val FRAME_MS = 42L
+/** Through quiet passages little moves, so half as many frames do. */
+private const val CALM_FRAME_MS = 84L
 
 /** Shown before there is a cover, or when a song has none. */
 internal val defaultMask by lazy {
@@ -145,6 +147,7 @@ private class SandView(context: Context) : SurfaceView(context), SurfaceHolder.C
     private fun frame() {
         val started = System.nanoTime()
         val seconds = ((started - last) / 1e9f).coerceIn(0f, 0.1f)
+        val aurora = shaderFor?.second == Visual.Aurora
         last = started
         if (animate) {
             val (low, high) = beat()
@@ -152,13 +155,14 @@ private class SandView(context: Context) : SurfaceView(context), SurfaceHolder.C
             val decay = 1f - seconds * 3f
             bass = maxOf(low, bass * decay)
             treble = maxOf(high, treble * decay)
-            phase += 0.6f * (1f + 7f * bass) / (1f + 5f * treble) * seconds
+            // The aurora moves at its own pace; the others speed up with bass and slow down with treble.
+            phase += if (aurora) 0.6f * seconds else 0.6f * (1f + 7f * bass) / (1f + 5f * treble) * seconds
         }
-        draw(started)
-        if (animate) handler?.postDelayed(::frame, FRAME_MS)
+        draw(started, if (aurora) bass else maxOf(bass, treble))
+        if (animate) handler?.postDelayed(::frame, if (maxOf(bass, treble) < 0.15f) CALM_FRAME_MS else FRAME_MS)
     }
 
-    private fun draw(now: Long) {
+    private fun draw(now: Long, energy: Float) {
         val sand = shader ?: return
         val surface = holder.surface
         if (!surface.isValid) return
@@ -168,7 +172,7 @@ private class SandView(context: Context) : SurfaceView(context), SurfaceHolder.C
             val height = canvas.height.toFloat()
             sand.setFloatUniform("size", width, height)
             sand.setFloatUniform("phase", phase)
-            sand.setFloatUniform("energy", maxOf(bass, treble))
+            sand.setFloatUniform("energy", energy)
             // A new scatter of grain each frame.
             sand.setFloatUniform("jitter", ((now / 1_000_000) % 997).toFloat(), ((now / 7_000_000) % 991).toFloat())
             canvas.drawRect(0f, 0f, width, height, paint)

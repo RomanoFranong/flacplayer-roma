@@ -24,6 +24,8 @@ fun titleFor(route: Route): String = when (route) {
     is Route.Folder -> route.path.substringAfterLast('/')
     Route.AlbumWall -> "Album Wall"
     Route.NowPlaying -> "Now Playing"
+    Route.Rebound -> "Rebound"
+    Route.Helm -> "Helm"
     Route.Settings -> "Settings"
     Route.Extras -> "Extras"
     Route.GetMusic -> "Get Music"
@@ -33,6 +35,8 @@ fun titleFor(route: Route): String = when (route) {
     Route.Spotify -> "Spotify"
     Route.Themes -> "Theme"
     Route.MissingCovers -> "Missing Covers"
+    Route.Equalizer -> "Equalizer"
+    Route.Cast -> "Cast to TV"
     is Route.CoverPicker -> "Choose Cover"
     Route.Receive -> "Connect to Mac"
     Route.SpotifyNow -> "On Spotify"
@@ -60,7 +64,7 @@ private var wall: Triple<Library, Int, List<MenuItem>>? = null
 
 private fun wallRows(library: Library, seed: Int): List<MenuItem> {
     wall?.let { (of, with, rows) -> if (of === library && with == seed) return rows }
-    return library.albums.shuffled(Random(seed))
+    return library.albums.filter { it.name != UNKNOWN_ALBUM }.shuffled(Random(seed))
         .map { MenuItem(it.name, MenuAction.Open(Route.Album(it)), detail = it.artist) }
         .also { wall = Triple(library, seed, it) }
 }
@@ -112,6 +116,8 @@ fun menuFor(route: Route, library: Library, state: AppState): List<MenuItem> {
             setting("Shuffle", SettingKey.Shuffle, onOff(s.shuffle)),
             setting("Repeat", SettingKey.Repeat, s.repeat.label),
             setting("ReplayGain", SettingKey.ReplayGain, s.replayGain.label),
+            open("Equalizer", Route.Equalizer),
+            open("Cast to TV", Route.Cast),
             setting("Click Sound", SettingKey.ClickSound, onOff(s.clickSound)),
             setting("Haptics", SettingKey.Haptics, onOff(s.haptics)),
             setting("Volume Keys Scroll", SettingKey.VolumeKeys, onOff(s.volumeKeysScroll)),
@@ -130,7 +136,12 @@ fun menuFor(route: Route, library: Library, state: AppState): List<MenuItem> {
         Route.LibraryFolders -> state.library.folders
             .map { run(it.name, Command.RemoveFolder(it.uri), "Remove") }
             .ifEmpty { listOf(run("Add Folder", Command.AddFolder)) }
-        Route.Extras -> listOf(open("Clock", Route.Clock), open("Sleep Timer", Route.SleepTimer))
+        Route.Extras -> listOf(
+            open("Clock", Route.Clock),
+            open("Sleep Timer", Route.SleepTimer),
+            open("Rebound", Route.Rebound),
+            open("Helm", Route.Helm),
+        )
         Route.SleepTimer -> listOf(0, 15, 30, 60, 90, SLEEP_END_OF_TRACK).map { minutes ->
             val left = state.sleepRemainingMs
             MenuItem(
@@ -268,6 +279,28 @@ fun menuFor(route: Route, library: Library, state: AppState): List<MenuItem> {
         Route.Themes -> ThemeChoice.entries.map {
             MenuItem(it.label, MenuAction.SetTheme(it), if (it == s.theme) "✓" else null)
         }
+        Route.Cast -> with(state.cast) {
+            buildList {
+                error?.let { add(MenuItem("Cast", MenuAction.None, detail = it)) }
+                if (target != null) {
+                    add(MenuItem(target, MenuAction.None, detail = if (connected) "Playing through this TV" else "Connecting…"))
+                    if (connected) {
+                        add(run("Volume Up", Command.CastVolume(1), "$volumePercent%"))
+                        add(run("Volume Down", Command.CastVolume(-1)))
+                    }
+                    add(run("Stop Casting", Command.CastStop))
+                } else {
+                    devices.forEachIndexed { i, (name, model) ->
+                        add(MenuItem(name, MenuAction.Run(Command.CastTo(i)), detail = model.ifEmpty { null }))
+                    }
+                    if (devices.isEmpty()) {
+                        add(MenuItem(if (searching) "Looking for TVs…" else "Not searching", MenuAction.None,
+                            detail = "Phone and TV on the same Wi-Fi"))
+                    }
+                    add(run("Enter Address", Command.CastAddress))
+                }
+            }
+        }
         Route.SignalPath -> buildList {
             state.signal.steps.forEach { step ->
                 val mark = when (step.verdict) {
@@ -275,6 +308,7 @@ fun menuFor(route: Route, library: Library, state: AppState): List<MenuItem> {
                     Verdict.Resampled -> "⚠ resampled"
                     Verdict.Reduced -> "⚠ fewer bits"
                     Verdict.Lossy -> "⚠ lossy"
+                    Verdict.Changed -> "⚠ equalized"
                     Verdict.Unknown -> "? unknown"
                     null -> null
                 }
@@ -285,7 +319,8 @@ fun menuFor(route: Route, library: Library, state: AppState): List<MenuItem> {
         }
         // The same albums, shuffled, drawn as a crate of sleeves.
         Route.AlbumWall -> wallRows(library, state.wallSeed)
-        Route.NowPlaying, Route.Clock, Route.About -> emptyList()
+        Route.Equalizer -> eqRows(state.eq)
+        Route.NowPlaying, Route.Clock, Route.About, Route.Rebound, Route.Helm -> emptyList()
         Route.MissingCovers -> state.covers.missing.let { missing ->
             when {
                 missing == null -> listOf(MenuItem("Checking…", MenuAction.None))

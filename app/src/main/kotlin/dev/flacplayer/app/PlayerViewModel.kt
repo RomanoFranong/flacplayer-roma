@@ -2,6 +2,18 @@ package dev.flacplayer.app
 
 import android.app.Application
 import android.content.Context
+import kotlin.math.roundToInt
+import dev.flacplayer.ui.screen.CastInfo
+import dev.flacplayer.core.signalpath.kiloHertz
+import dev.flacplayer.core.signalpath.Verdict
+import dev.flacplayer.core.signalpath.Step
+import dev.flacplayer.core.signalpath.parsePreset
+import dev.flacplayer.core.signalpath.Equalizer
+import dev.flacplayer.core.signalpath.EqPreset
+import dev.flacplayer.core.playback.EqualizerStore
+import dev.flacplayer.core.playback.cast.Casting
+import dev.flacplayer.core.playback.cast.CastPhase
+import dev.flacplayer.core.playback.cast.CastDevice
 import dev.flacplayer.ui.screen.OutputIcon
 import dev.flacplayer.ui.screen.OutputDevice
 import dev.flacplayer.core.signalpath.OutputKind
@@ -74,6 +86,7 @@ import dev.flacplayer.ui.screen.Route
 import dev.flacplayer.ui.screen.Settings
 import dev.flacplayer.ui.screen.ThemeChoice
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -81,11 +94,12 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 private const val PROGRESS_MS = 1_000L
+private const val CAST_VOLUME_STEP = 0.05f
 
 /** Things that need an activity. */
 enum class UiRequest {
     GrantAccess, AddFolder, PairHeadphones, DeveloperOptions, Search, Magnet, TorrentFile, Notifications, BadTorrent, LocalNetwork,
-    SpotifyHelp, SpotifyClientId, SpotifySignIn, SpotifySearch, SpotifyOpenApp, DeleteSongs
+    SpotifyHelp, SpotifyClientId, SpotifySignIn, SpotifySearch, SpotifyOpenApp, DeleteSongs, CastAddress, SavePreset, PastePreset, CopyPreset
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app) {
@@ -118,6 +132,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     val uiRequests = requests.receiveAsFlow()
 
     init {
+        EqualizerStore.load(app)
+        viewModelScope.launch {
+            combine(EqualizerStore.current, EqualizerStore.presets) { current, saved -> Event.EqChanged(current, saved) }
+                .collect(::dispatch)
+        }
+        castWhileOnItsScreen()
         // A fresh player takes the saved shuffle and repeat; one that is already playing is the truth.
         val saved = _state.value.settings
         connection.applyDefaults(saved.shuffle, saved.repeat.toPlayer())
@@ -152,10 +172,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // Only what the path depends on, so the progress clock does not rebuild it.
             val song = _state.map { it.player.current }.distinctUntilChanged()
-            combine(song, TrackFormat.current, monitor.output) { current, track, output ->
+            val equalized = EqualizerStore.current.map { it.changesSound }.distinctUntilChanged()
+            val tv = Casting.state.map { it.target?.name?.takeIf { _ -> it.phase == CastPhase.Casting } }
+                .distinctUntilChanged()
+            combine(song, TrackFormat.current, monitor.output, equalized, tv) { current, track, output, eq, onTv ->
                 val source = current?.let { Pcm(it.sampleRate, it.bits) }
                 val pcm = track?.let { Pcm(it.sampleRate, it.bits, it.float) }
-                Signal(signalPath(source, pcm, output), output.canPair, output.codec?.name, output.toDevice())
+                if (onTv != null) castSignal(source, onTv)
+                else Signal(signalPath(source, pcm, output, eq), output.canPair, output.codec?.name, output.toDevice())
             }.collect { dispatch(Event.SignalChanged(it)) }
         }
         viewModelScope.launch {
@@ -165,24 +189,30 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dispatch(Event.RatingsLoaded(repository.ratings())) }
         receiveWhileOnItsScreen()
         publishSpotify(SpotifyState())
+        // Nothing here matters unless it can be seen, so it stops with the app in the background.
         viewModelScope.launch {
-            var ticks = 0
-            var spotifyTicks = 0
-            while (true) {
-                delay(PROGRESS_MS)
-                if (_state.value.player.playing) connection.refresh()
-                // Routing and codec changes are not all announced, so look again while they are on screen.
-                val route = _state.value.level.route
-                // Each look is several calls into the system, so not on every tick.
-                if ((route == Route.SignalPath && ++ticks % 2 == 0) || (route == Route.NowPlaying && ++ticks % 3 == 0)) {
-                    monitor.refresh()
-                }
-                // Spotify is elsewhere, so ask it now and then while its screen is up.
-                if (route == Route.SpotifyNow && spotify.signedIn && ++spotifyTicks % 5 == 0) refreshSpotify()
-                val left = SleepTimer.remainingMs()
-                val atTrackEnd = SleepTimer.atTrackEnd.value
-                if (left != _state.value.sleepRemainingMs || atTrackEnd != _state.value.sleepAtTrackEnd) {
-                    dispatch(Event.SleepRemaining(left, atTrackEnd))
+            foreground.collectLatest { front ->
+                if (!front) return@collectLatest
+                connection.refresh()
+                monitor.refresh()
+                var ticks = 0
+                var spotifyTicks = 0
+                while (true) {
+                    delay(PROGRESS_MS)
+                    if (_state.value.player.playing) connection.refresh()
+                    // Routing and codec changes are not all announced, so look again while they are on screen.
+                    val route = _state.value.level.route
+                    // Each look is several calls into the system, so not on every tick.
+                    if ((route == Route.SignalPath && ++ticks % 2 == 0) || (route == Route.NowPlaying && ++ticks % 3 == 0)) {
+                        monitor.refresh()
+                    }
+                    // Spotify is elsewhere, so ask it now and then while its screen is up.
+                    if (route == Route.SpotifyNow && spotify.signedIn && ++spotifyTicks % 5 == 0) refreshSpotify()
+                    val left = SleepTimer.remainingMs()
+                    val atTrackEnd = SleepTimer.atTrackEnd.value
+                    if (left != _state.value.sleepRemainingMs || atTrackEnd != _state.value.sleepAtTrackEnd) {
+                        dispatch(Event.SleepRemaining(left, atTrackEnd))
+                    }
                 }
             }
         }
@@ -219,6 +249,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             is Command.RemoveFolder -> repository.removeFolder(command.uri)
             Command.Rescan -> repository.rescan()
             Command.PairHeadphones -> requests.trySend(UiRequest.PairHeadphones)
+            is Command.ApplyEqualizer -> EqualizerStore.set(getApplication(), command.equalizer)
+            Command.SavePreset -> requests.trySend(UiRequest.SavePreset)
+            is Command.DeletePreset -> EqualizerStore.delete(getApplication(), command.name)
+            Command.PastePreset -> requests.trySend(UiRequest.PastePreset)
+            Command.CopyPreset -> requests.trySend(UiRequest.CopyPreset)
+            is Command.CastTo -> Casting.state.value.devices.getOrNull(command.index)?.let(Casting::connect)
+            Command.CastStop -> Casting.disconnect()
+            Command.CastAddress -> requests.trySend(UiRequest.CastAddress)
+            is Command.CastVolume -> Casting.changeVolume(command.steps * CAST_VOLUME_STEP)
             Command.DeveloperOptions -> requests.trySend(UiRequest.DeveloperOptions)
             Command.AskSearch -> requests.trySend(UiRequest.Search)
             Command.AskMagnet -> requests.trySend(UiRequest.Magnet)
@@ -446,6 +485,55 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** False if the name cannot be used. */
+    fun savePreset(name: String): Boolean {
+        val clean = name.trim().take(30)
+        if (clean.isEmpty() || EqPreset.BUILT_IN.any { it.name.equals(clean, ignoreCase = true) }) return false
+        EqualizerStore.save(getApplication(), clean)
+        return true
+    }
+
+    /** False if [text] holds no filters. */
+    fun pastePreset(text: String): Boolean {
+        val preset = parsePreset("", text) ?: return false
+        EqualizerStore.set(getApplication(), Equalizer(true, preset.preampDb, preset.bands, null))
+        return true
+    }
+
+    /** "host" or "host:port", for networks that hide the TV from a search. */
+    fun castToAddress(text: String): Boolean {
+        val typed = text.trim()
+        val host = typed.substringBefore(':')
+        val port = if (':' in typed) typed.substringAfter(':').toIntOrNull() ?: return false else 8009
+        if (host.isEmpty() || host.any { !(it.isLetterOrDigit() || it == '.' || it == '-') } || port !in 1..65535) return false
+        Casting.connect(CastDevice("TV at $host", host, port))
+        return true
+    }
+
+    private fun castWhileOnItsScreen() {
+        val onScreen = _state.map { it.level.route == Route.Cast }.distinctUntilChanged()
+        viewModelScope.launch {
+            onScreen.collect { if (it && !hasLocalNetwork()) requests.trySend(UiRequest.LocalNetwork) }
+        }
+        viewModelScope.launch {
+            combine(onScreen, foreground, localNetwork) { screen, front, _ -> screen && front }.collect { wanted ->
+                if (wanted && hasLocalNetwork()) Casting.search(getApplication()) else Casting.stopSearch()
+            }
+        }
+        viewModelScope.launch {
+            Casting.state.collect { s ->
+                dispatch(
+                    Event.CastChanged(
+                        CastInfo(
+                            s.devices.map { it.name to it.model }, s.searching, s.target?.name,
+                            s.phase == CastPhase.Casting, (s.volume * 100).roundToInt(), s.error,
+                        ),
+                    ),
+                )
+            }
+        }
+    }
+
     private suspend fun confirmDelete(question: IntentSender): Boolean {
         val answer = CompletableDeferred<Boolean>()
         deleteAnswer = answer
@@ -528,6 +616,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private fun Repeat.toUi() = RepeatMode.valueOf(name)
 
     private fun changeVolume(steps: Int) {
+        if (Casting.state.value.phase == CastPhase.Casting) return Casting.changeVolume(steps * CAST_VOLUME_STEP)
         val direction = if (steps.sign > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
         repeat(abs(steps)) {
             audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
@@ -589,3 +678,17 @@ private fun Output.toDevice(): OutputDevice {
         OutputKind.Other -> OutputDevice(named("Unknown output"), OutputIcon.Speaker)
     }
 }
+
+/** While casting the TV gets the file itself, and does with it what it does. */
+private fun castSignal(source: Pcm?, tv: String) = Signal(
+    steps = listOfNotNull(
+        source?.let {
+            if (it.bits == 0) Step("Source", "MP3 · ${kiloHertz(it.sampleRate)}", Verdict.Lossy)
+            else Step("Source", "FLAC ${it.bits}-bit · ${kiloHertz(it.sampleRate)}", Verdict.Lossless)
+        },
+        Step("Wi-Fi", "The file itself, unchanged", Verdict.Lossless),
+        Step("Device", "$tv · what it does next is not reported", Verdict.Unknown),
+    ),
+    device = OutputDevice(tv, OutputIcon.Tv),
+)
+

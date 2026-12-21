@@ -12,3 +12,6 @@ captures/
 *.jks
 *.pem
 .env*
+trailer/
+mac/build/
+keystore.properties

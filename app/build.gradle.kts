@@ -13,13 +13,31 @@ android {
         applicationId = "dev.flacplayer.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 19
-        versionName = "0.15.0"
+        versionCode = 21
+        versionName = "0.17.0"
+    }
+    // Release signing comes from environment variables (CI) or Gradle properties (~/.gradle/gradle.properties):
+    // RELEASE_KEYSTORE_FILE, RELEASE_KEYSTORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD.
+    fun secret(name: String): String? = System.getenv(name) ?: providers.gradleProperty(name).orNull
+    val releaseKeystore = secret("RELEASE_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = secret("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = secret("RELEASE_KEY_ALIAS")
+                keyPassword = secret("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         release {
-            // Signed with the debug key so it installs over development builds. Replace before publishing.
-            signingConfig = signingConfigs.getByName("debug")
+            // Shrinks and optimises the code: less to load and less to interpret.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Without a release key (local builds) fall back to the debug key; CI refuses to publish such an APK.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     buildFeatures { compose = true }

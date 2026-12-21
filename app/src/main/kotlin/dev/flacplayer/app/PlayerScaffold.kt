@@ -63,6 +63,7 @@ fun PlayerScaffold(state: AppState, library: Library, backProgress: Float?, onEv
         object : WheelListener {
             override fun onScroll(detents: Int, multiplier: Int) = onEvent(Event.Scroll(detents, multiplier))
             override fun onSeek(direction: Int) = onEvent(Event.Seek(direction))
+            override fun onHoldCenter() = onEvent(Event.ToggleShuffle)
             override fun onPress(zone: WheelZone) = onEvent(
                 when (zone) {
                     WheelZone.Center -> Event.Select

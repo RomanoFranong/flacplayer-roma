@@ -10,6 +10,8 @@ A local music player for Android with a click-wheel style interface, for people 
 - FLAC (up to 24-bit/96 kHz tested) and MP3, with folder browsing
 - **Signal Path:** what happens to the audio between the file and your ears, including the Bluetooth codec
 - Eight themes, four of which move with the music (Android 13+)
+- Parametric equalizer with presets (imports AutoEQ-style text)
+- Casting to a TV with Google Cast built in (the file is sent unchanged, unencrypted, over your network)
 - Cover picker for albums without art
 - Downloads from the Internet Archive (live music and netlabels), magnet links and torrent files
 - **Album Drop**, a macOS app that sends albums over Wi-Fi and manages the phone's library
@@ -19,6 +21,12 @@ A local music player for Android with a click-wheel style interface, for people 
 A personal project, checked mostly on an emulator and one Pixel phone. Not finished: ReplayGain (tags are read,
 not applied), bit-perfect USB output, `.m3u` playlists; gapless playback is unverified.
 See [progress.md](progress.md) for details and [CLAUDE.md](CLAUDE.md) for the design and scope.
+
+## Install
+Download `FLAC-Player-vX.Y.Z.apk` from the [Releases page](https://github.com/RomanoFranong/flacplayer-roma/releases),
+open it on your phone (Android 10 or later) and allow installs from your browser or file manager when asked.
+Each release lists a SHA-256 checksum file next to the APK. Updates install over the previous release because
+every release is signed with the same key.
 
 ## Build the Android app
 Needs Android Studio (or JDK 17+) and the Android SDK with platform 37. Set `ANDROID_HOME`, or open the project
@@ -33,7 +41,27 @@ in Android Studio once so it writes `local.properties`.
 ```
 
 The APK is in `app/build/outputs/apk/debug/`. Runs on Android 10 (API 29) and later.
-The `release` build type is signed with the debug key: add your own signing key before distributing it.
+
+## Make a release
+CI (`.github/workflows/ci.yml`) runs the tests and a debug build on every push and pull request.
+Pushing a tag builds, signs and publishes the APK on the Releases page (`.github/workflows/release.yml`).
+
+One-time setup: create a signing key and store it as repository secrets (Settings → Secrets and variables → Actions).
+Keep the key file and its passwords somewhere safe: losing them means users cannot update.
+
+```bash
+keytool -genkeypair -keystore release.jks -alias flacplayer -keyalg RSA -keysize 4096 -validity 10000
+base64 -i release.jks | pbcopy   # paste as RELEASE_KEYSTORE_BASE64
+```
+Secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`.
+
+Each release: raise `versionCode` and `versionName` in `app/build.gradle.kts`, commit, then
+```bash
+git tag v0.17.0 && git push origin v0.17.0
+```
+The tag must match `versionName`. To build a signed APK locally, export the four `RELEASE_*` variables
+(with `RELEASE_KEYSTORE_FILE` pointing at the key file) and run `./gradlew :app:assembleRelease`; without them the
+release build falls back to the debug key.
 
 ## Build Album Drop (macOS)
 Needs the Xcode command line tools.
@@ -52,7 +80,7 @@ The app appears in `mac/build/`. **The connection to the phone is not encrypted*
 | `core/*` | Library, playback, Signal Path, torrents, Spotify, Mac transfer |
 | `mac` | Album Drop |
 | `trailer` | Trailer video and the scripts that make it |
-| `design` | Icon design for Album Drop (not applied) |
+| `design` | Album Drop's icon and the script that draws it |
 | `probe`, `milestone0` | Early Bluetooth feasibility test |
 
 ## Legal

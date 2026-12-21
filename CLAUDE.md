@@ -76,7 +76,8 @@ These are from memory. Check them against the official API 37 behavior-changes p
   (pressing it opens Signal Path). Pressing the center button cycles: scrubbing → rating → shuffle.
 - **Settings:** Shuffle/Repeat, ReplayGain (track/album/off), EQ, click sound, haptics, theme, library folders, rescan,
   output (bit-perfect USB), Signal Path setup (headphone pairing), About
-- **Extras:** clock, sleep timer (an original mini-game maybe later)
+- **Extras:** clock, sleep timer, **Rebound** (brick game) and **Helm** (sailing game; the wheel is the helm),
+  both original (2026-12-21)
 - **Get Music:** search, magnet link, torrent file, downloads (see "Downloads")
 - **Connect to Mac** (under Get Music): send albums from the Mac app and manage the library from it (see "Mac transfer")
 - **Spotify:** remote control for the official Spotify app (see "Spotify")
@@ -109,6 +110,10 @@ These are from memory. Check them against the official API 37 behavior-changes p
 - Android does not allow loose images in `Music/`, so the Mac app puts `cover.jpg`/`folder.jpg` into the sent copy
   of tracks that have no picture. Audio data and the Mac's files are unchanged.
 - Android 17 needs the `ACCESS_LOCAL_NETWORK` permission.
+
+## Casting (added 2026-12-20)
+- Settings → Cast to TV sends the current file unchanged to a Google Cast device on the same network. No Google SDK.
+- The phone serves only the offered file, only to that TV, over unencrypted HTTP.
 
 ## Choosing covers (added 2026-12-19)
 - Music → Missing Covers lists albums with no picture; an album's page ends with *Choose Cover* (or *Change Cover*).
